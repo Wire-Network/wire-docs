@@ -15,83 +15,94 @@ It covers two methods: pushing an action directly or submitting a JSON transacti
 
 ## Prerequisites
 
-* Install the currently supported version of `clio`. which is distributed as part of the [Wire software suite](https://github.com/Wire-Network/wire-sysio/blob/master/README.md). To install `clio`, visit the [Install Dependencies](/docs/getting-started/install-dependencies.md) section.
+* Install [Clio](../getting-started/install-dependencies.md) and start your isolated local chain.
 
 * Understand [action](/docs/introduction/glossary.md#action) and [transaction](/docs/introduction/glossary.md#transaction).
 
 :::info
-The steps below assume you have access to a **local chain** and you have authority over `sysio` key pair.
+The [local installer](../getting-started/install-dependencies.md) issues four-decimal `SYS` to `sysio`. Use a disposable chain where you control `sysio@active`. A [resource policy](../api-reference/system-contracts/contracts/sysio.roa.md) does not transfer tokens.
 :::
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
+Use the [wallet owner's shell](../getting-started/manage-local-wallet-with-clio.md#prerequisites). Compare the chain ID with the value recorded during trusted setup. Choose **one** submission method. Running both can transfer funds twice.
 :::
 
-## Steps to submit a transaction(via `clio push action`)
+## Steps to submit a transaction (via `clio push action`)
 
 ## Use Case
 
-Transfer token by pushing action on `sysio.token` contract.
+Transfer tokens by pushing an action on the `sysio.token` contract.
 
 ### Unlock Wallet
 
-```sh
-clio wallet unlock --name=default --password "$(cat /opt/wire-network/secrets/wallet_password.txt)"
-```
-
-Or use the install script:
+Check whether `default` is already unlocked (`*`). For a locked wallet, run `clio wallet unlock --name default` and enter the password at the prompt.
 
 ```sh
-/opt/wire-network/unlock_wallet.sh
+clio -u http://127.0.0.1:8888 get info
+clio wallet list
+clio wallet keys
+clio -u http://127.0.0.1:8888 get account sysio
+clio -u http://127.0.0.1:8888 get currency stats sysio.token SYS
+clio -u http://127.0.0.1:8888 get currency balance sysio.token sysio SYS
 ```
+
+Verify the authority, resources, precision and spendable balance before signing. The packed bytes below apply only to this exact SYS example.
 
 ### Create an account
 
-You can use any public key you want. Use `clio create key --file test.txt` to generate a new key pair or use the [development key](/docs/getting-started/manage-local-wallet-with-clio.md#development-key).
+Use the [development public key](../getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet) you control. Only create `han` if it is missing. Verify its authority and record its starting balance.
 
 ```sh
-export PUBLIC_KEY=<your-pub-key>
-clio create account sysio han $PUBLIC_KEY -p sysio@active
+clio -u http://127.0.0.1:8888 create account sysio han "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
+```
+
+```sh
+clio -u http://127.0.0.1:8888 get account han
+clio -u http://127.0.0.1:8888 get currency balance sysio.token han SYS
 ```
 
 ### Invoke `transfer` action
 
 ```sh
-clio push action sysio.token transfer '["sysio","han","1.0000 SYS","memo"]' -p sysio@active
+clio -u http://127.0.0.1:8888 push action sysio.token transfer '["sysio","han","1.0000 SYS","memo"]' -p sysio@active
 ```
 
 ### Output
 
-```sh
-executed transaction: 51ef3737ac91d613d2f91874d008125271aa089e81e256852336f8700939d645  136 bytes  266 us
-#   sysio.token <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"init token"}
-#         sysio <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"init token"}
-#           han <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"init token"}
+```console
+executed transaction: ...
+#   sysio.token <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"memo"}
+#         sysio <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"memo"}
+#           han <= sysio.token::transfer        {"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"memo"}
 ```
 
 ### Verify `han`'s balance
 
 ```sh
-clio get account han
-
-....
-SYS balances: 
-     liquid:            1.0000 SYS
+clio -u http://127.0.0.1:8888 get currency balance sysio.token han SYS
 ```
 
-## Steps to submit a transaction(via `clio push transaction`)
+**Example Output** after one confirmed transfer to a new account
+
+```console
+1.0000 SYS
+```
+
+## Steps to submit a transaction (via `clio push transaction`)
 
 ## Use Case
 
-Transfer token by submitting a JSON transaction.
+Transfer tokens by submitting a JSON transaction.
 
 ### Unlock Wallet
 
+Complete the [wallet checks](#unlock-wallet) and [account setup](#create-an-account) above. Skip the direct transfer when using this method.
+
 ```sh
-clio wallet unlock --name=default --password "$(cat /opt/wire-network/secrets/wallet_password.txt)"
+clio wallet list
 ```
 
-### Create the transaction as JSON snippet
+### Create the transaction as a JSON snippet
 
 You can create the JSON defining the transaction in two ways:
 
@@ -100,7 +111,7 @@ You can create the JSON defining the transaction in two ways:
 Use `clio convert pack_action_data <contract> <action> <data-json>` to convert action data to hex format.
 
 ```sh
-clio convert pack_action_data sysio.token transfer '{"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"memo"}'
+clio -u http://127.0.0.1:8888 convert pack_action_data sysio.token transfer '{"from":"sysio","to":"han","quantity":"1.0000 SYS","memo":"memo"}'
 ```
 
 Output:
@@ -109,7 +120,7 @@ Output:
 0000000000eab0c7000000000000a66910270000000000000453595300000000046d656d6f
 ```
 
-Save transaction JSON to a file:
+Verify the output matches your inputs before saving the unsigned transaction JSON to a new file.
 
 ```sh
 echo '{
@@ -138,10 +149,10 @@ echo '{
 * Alternatively, you can also create a JSON snippet that uses clear text JSON for `data` field.
 
 :::warning
-| Be aware that if a clear text `data` field is used, `clio` needs to fetch the smart contract's ABI using `nodeop` API. This operation has an **overall performance overhead for both `clio` and `nodeop`.** On the other hand, if hex data is used in the `data` field then the ABI fetching is not executed and thus the total time to send and execute the transaction is faster.
+Clio uses the contract ABI to pack clear text action data. Check the destination, authorization and amount before signing. Use only one representation for `trx-transfer.json`.
 :::
 
-```json
+```json {14-19}
 {
   "max_net_usage_words": 0,
   "max_cpu_usage_ms": 0,
@@ -155,14 +166,12 @@ echo '{
           "permission": "active"
         }
       ],
-      // highlight-start
       "data": {
         "from": "sysio",
         "to": "han",
         "quantity": "1.0000 SYS",
         "memo": "memo"
       }
-      // highlight-end
     }
   ],
   "transaction_extensions": [],
@@ -172,18 +181,18 @@ echo '{
 
 ### Send the transaction
 
-You can send the transaction you created as JSON snippet in two ways:
+Choose one of the following commands. Each sends the transaction.
 
 * To send the transaction stored in `trx-transfer.json` file, run:
 
 ```sh
-clio push transaction trx-transfer.json -p sysio@active
+clio -u http://127.0.0.1:8888 push transaction trx-transfer.json
 ```
 
 * Alternatively, you can send the transaction using the JSON content directly:
 
 ```sh
-clio push transaction '{
+clio -u http://127.0.0.1:8888 push transaction '{
   "max_net_usage_words": 0,
   "max_cpu_usage_ms": 0,
   "delay_sec": 0,
@@ -206,22 +215,16 @@ clio push transaction '{
   ],
   "transaction_extensions": [],
   "context_free_data": []
-}' -p sysio@active
+}'
 ```
 
 ### Verify `han`'s balance
 
-Assuming you followed the simpler method of submitting the transaction described [here](#steps-to-submit-a-transactionvia-clio-push-action), `han`'s balance should now be `2.0000 SYS`.
+Confirm the receipt and compare the balances with their starting values. After one successful submission and no other activity, `han` gains `1.0000 SYS` and `sysio` spends the same amount. If submission times out, check the original transaction ID and balances before retrying.
 
 ```sh
-clio get account han
-
-....
-SYS balances: 
-     liquid:            2.0000 SYS
-     staked:            0.0000 SYS
-     unstaking:         0.0000 SYS
-     total:             2.0000 SYS
+clio -u http://127.0.0.1:8888 get currency balance sysio.token han SYS
+clio -u http://127.0.0.1:8888 get currency balance sysio.token sysio SYS
 ```
 
 ## Reference

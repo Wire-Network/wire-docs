@@ -23,7 +23,7 @@ This page will guide you to creating and developing a simple contract using Wire
 - This page assumes you are familiar with [Smart Contract Basics](./smart-contract-basics.md).
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
+Run build commands as your ordinary user. For local wallet operations only, use [the wallet owner's shell](../getting-started/manage-local-wallet-with-clio.md#prerequisites). Confirm `clio get info` matches your isolated chain before signing.
 :::
 
 ## Step-by-Step Guide to Creating a *Company Contract* Smart Contract
@@ -40,9 +40,7 @@ Open `company-contract` in your preferred text editor to begin coding.
 
 ### 2\. Write the Contract Code
 
-In C++, splitting class declarations and definitions into separate header (.hpp) and source  (.cpp) files is a common practice that promotes better code organization, readability, and compile time-efficiency. This approach helps segregating interface from implementation; as well hiding the implementation details from other parts of the program and exposing only what is necessary. For the purposes of this and future tutorials, we will stick to that approach.
-
-2.1. Define contract interfaces in `company.hpp`
+Declare the contract in `include/company.hpp` and define its actions in `src/company.cpp`.
 
 - The `sysio/sysio.hpp` header file contains necessary classes and built-in utility functions for contract development.
 
@@ -57,7 +55,7 @@ using namespace sysio;
 
 ***
 
-#### 2.1. Define the `employees` contract class
+#### 2.1. Define the `company` contract class
 
 You can use either the simplified or the long syntax for defining contracts. In this tutorial we will be using primarily the short syntax for better readability. We would also define two actions `upsertemp()` and `getallemp()`.
 
@@ -80,7 +78,7 @@ CONTRACT company : public contract {
 
     // Action to retrieve and print all employee records
     ACTION getallemp();
-}
+};
 // highlight-end
 ```
 
@@ -90,11 +88,10 @@ CONTRACT company : public contract {
 
 ```cpp
 // Using long syntax for structs
-class [[sysio::contract("employees")]] employees : public contract {
+class [[sysio::contract("company")]] company : public contract {
 public:
     using contract::contract;  // Inherits the base contract constructor.
 
-    employees(name receiver, name code, datastream<const char*> ds) : contract(receiver, code, ds) {}
 
 };
 ```
@@ -104,7 +101,7 @@ public:
 :::tip[LEARN]
 The short syntax in C++ contracts, such as those used in the Wire blockchain framework, is possible due to the language’s support for preprocessor's directive like `#define`. This directive is a preprocessor command that creates *macros*, serving as symbolic names or aliases for code fragments. Before compilation, the preprocessor scans the source code and replaces these macros with their defined sequences. Essentially, `#define` allows developers to define constants, create function-like macros, or insert code snippets, improving readability and maintainability by eliminating repetitive code segments.
 
-[Source code](https://github.com/Wire-Network/wire-cdt/blob/main/libraries/sysiolib/contracts/sysio/contract.hpp#L18)
+[Source code](https://github.com/Wire-Network/wire-cdt/blob/02f109063730ebc3d6d9ddda52a48be32d9cf4b8/libraries/sysiolib/contracts/sysio/contract.hpp)
 
 ```cpp title=wire-cdt/libraries/sysiolib/contracts/sysio/contract.hpp
 #define CONTRACT class [[sysio::contract]]
@@ -115,7 +112,7 @@ The short syntax in C++ contracts, such as those used in the Wire blockchain fra
 
 #### 2.2. Define the Employee Struct and Multi-Index Table
 
-Within the employees contract class, let's add a struct named `employee` to represent the table that holds individual employee records. We will define it with several fields:
+Within the `company` contract class, let's add a struct named `employee` to represent the table that holds individual employee records. We will define it with several fields:
 
  • `user`: The name of the employee, which will serve as the primary key for the table. It uniquely identifies each employee record.
 
@@ -150,7 +147,7 @@ CONTRACT company : public contract {
     private:
         // Employee struct representing a record in the employees table.
         TABLE employee {
-            name user;
+            sysio::name user;
             std::string name;
             std::string email;
             std::string status;
@@ -167,7 +164,11 @@ Next let's define the implementation for the actions `upsertemp` and `getallemp`
 
 #### 2.3. Defining the `upsertemp()` action
 
-`upsertemp`  will be used for upserting an employee record. Refer to the comments within the code for more explanation of what each line/block do.
+The employee authorizes changes to their row with `require_auth(user)`.
+For this local exercise the contract pays RAM on inserts and updates. Charging a
+different account for increased storage would require that payer's authorization.
+Use only test data. Before allowing public writes, restrict who can create records
+and bound field sizes so users cannot exhaust the contract's RAM.
 
 ```cpp title="/your-contracts-workspace/company-contract/src/company.cpp"
 #include <sysio/print.hpp>
@@ -175,8 +176,7 @@ Next let's define the implementation for the actions `upsertemp` and `getallemp`
 
 
 void company::upsertemp(name user, const std::string& name, const std::string& email, const std::string& status) {
-    require_auth(user); //built-in method that only the authenticated user can execute this action
-    // Including the require_auth() method in this action ensures that only authenticated users, typically those verified to be the smart contract’s account or another authorized account, can initiate these actions. This method is typically used for actions that involve sensitive operations like updating a user record. By requiring authentication, you can safeguard customer-specific actions, ensuring that such operations are performed exclusively by the account owner and not by unauthorized parties.
+    require_auth(user);
 
     // Access the table with `get_self()` as the scope
     employee_index emp_table(get_self(), get_self().value);
@@ -186,7 +186,7 @@ void company::upsertemp(name user, const std::string& name, const std::string& e
 
     if (employee_itr == emp_table.end()) {
         // If no record is found, create a new one
-        emp_table.emplace(user, [&](auto& new_employee) {
+        emp_table.emplace(get_self(), [&](auto& new_employee) {
             new_employee.user = user;
             new_employee.name = name;
             new_employee.email = email;
@@ -195,7 +195,7 @@ void company::upsertemp(name user, const std::string& name, const std::string& e
         print("Employee added: ", user);
     } else {
         // Modify the record if the user matches
-        emp_table.modify(employee_itr, user, [&](auto& mod_employee) {
+        emp_table.modify(employee_itr, get_self(), [&](auto& mod_employee) {
             mod_employee.name = name;
             mod_employee.email = email;
             mod_employee.status = status;
@@ -205,14 +205,14 @@ void company::upsertemp(name user, const std::string& name, const std::string& e
 }
 ```
 
-#### 2.4. Defining the `getall()` action
+#### 2.4. Defining the `getallemp()` action
 
-The action below will retrieve all employee records from the employees multi-index table.
+Use prefix increment (`++itr`). The KV-backed Wire CDT iterator deletes postfix increment. This small demonstration prints rows to the console. Use paginated table reads for a complete result.
 
 ```cpp title="/your-contracts-workspace/company-contract/src/company.cpp"
 void company::getallemp() {
     employee_index emp_table(get_self(), get_self().value);
-    for (auto itr = emp_table.begin(); itr != emp_table.end(); itr++) {
+    for (auto itr = emp_table.begin(); itr != emp_table.end(); ++itr) {
         print("Employee ID: ", itr->user, ", Name: ", itr->name, ", Email: ", itr->email, ", Status: ", itr->status, "\n");
     }
 }
@@ -225,10 +225,6 @@ Compile your contract into WebAssembly (WASM) format using the Wire Contract Dev
 ```bash
 cdt-cpp -abigen -contract company -o company/company.wasm src/company.cpp -I include
 ```
-
-<!-- ```bash title="/your-contracts-workspace"
-cdt-cpp -abigen -R ./ricardian -contract company-contract -o company-contract/company-contract.wasm src/company-contract.cpp -I include
-``` -->
 
 ### 4\. Deploy the Contract
 
@@ -244,37 +240,44 @@ In Wire ecosystem, deploying a smart contract requires an account; an account ca
 
 #### 4.1 Retrieve public key
 
-Before proceeding, make sure you have the public key available from the key pair that was created when setting up your wallet (key pair is also listed [here](../getting-started/manage-local-wallet-with-clio.md#development-key)). If you haven't yet created a wallet or a key pair, you can do so by following the instructions [here](../getting-started/manage-local-wallet-with-clio.md).
+Use the [public key from your local wallet](../getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet). Set `PUBLIC_KEY` again if you changed shells and check that the [wallet is unlocked](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet).
 
 ```bash
-export PUBLIC_KEY=<public-key-value>
+export PUBLIC_KEY='replace-with-your-development-public-key'
 ```
 
 #### 4.2. Create the account that we will deploy the contract to
 
 ```bash
-clio create account sysio company $PUBLIC_KEY -p sysio@active
+clio create account sysio company "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 #### 4.3. Issue a contract policy to `company` account
 
-`nodeownera`'s credentials(those should be already imported in your wallet from [wire-cli](/docs/getting-started/install-dependencies.md) installation):
-
-```bash
-clio wallet keys_by_name --password "$(cat /opt/wire-network/secrets/wallet_password.txt)" | jq '.[] | select(.[0] == "nodeownera")'
-```
-
-Issue the policy:
+Check the wallet's public keys against the issuer's authority.
 
 ```sh
-clio push action sysio.roa addpolicy '{"owner": company, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.1000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio wallet keys
+clio get account nodeownera
 ```
 
-#### 4.2 Deploy the compiled contract
+These examples assume a local development chain where your wallet can authorize
+`nodeownera@active` in generation 0. [Check the issuer's policies](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy)
+first. Run `addpolicy` only for a missing row. For an existing row, skip the grant or
+use `expandpolicy` for the extra capacity needed. Check the account's available RAM for code, ABI and employee rows. The following allocation is illustrative. The required amount depends on the compiled files and the chain's RAM conversion rate.
+
+```sh
+clio push action sysio.roa addpolicy '{"owner": "company", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0}' -p nodeownera@active
+```
+
+#### 4.4. Deploy the compiled contract
+
+Return to the project directory in the wallet owner's shell. Confirm sufficient free RAM with `clio get account company`.
 
 ```bash
-                 [account] [WASM dir]  [permission level] 
-clio set contract company  company -p  company@active
+clio set contract company ./company -p company@active
+clio get abi company
 ```
 
-The smart contract should now be live on your local blockchain. You can inspect through [Block Explorer](https://hub.wire.network).
+Verify that the ABI contains `upsertemp`, `getallemp` and `employees`.
+Then [insert and inspect employee records](./interacting-with-contracts/smart-contracts-clio.md).

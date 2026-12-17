@@ -14,7 +14,7 @@ The `sysio.code` permission is used to allow a contract account to execute inlin
 
 ## What is `sysio.code`?
 
-The `sysio.code` permission is a special authority flag that enables a smart contract on the account to authorize inline actions, which is required when those actions modify the blockchain state.
+Sysio checks an inline action's requested authority using the executing contract's `sysio.code` permission. In this example, `inlinectr` calls itself with `inlinectr@active`. The name `alice` is input only.
 
 ## Prerequisites
 
@@ -25,42 +25,54 @@ The `sysio.code` permission is a special authority flag that enables a smart con
 :::
 
 * You have access to a local Wire node.
-* You have authority over the `sysio` account and access to the account's private key.
-* You have created an account (e.g., `alice`) and imported its private key. For more information, see [how to create an account](/docs/guides/how-to-create-an-account.md).
+* Your wallet can authorize `sysio@active` and `nodeownera@active` on your isolated local chain.
+* Set `PUBLIC_KEY` to your [development public key](/docs/getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet).
 * You are familiar with the basic `clio set account` commands. For reference, see [set account](/docs/api-reference/tooling/clio/command-reference/set/set-account.md).
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing. Return to your project directory after switching shells.
 :::
 
 ## Step 1: Check the Current Permission
 
-Before adding the `sysio.code` permission, check the current permission authority for your account. You can use the following command:
+Use a new contract account for this exercise.
 
-```shell
-clio get account alice
+```sh
+clio create account sysio inlinectr "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
-## Step 2: Add sysio.code permission to `alice`'s account
+[Check for an existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy). Issue a missing grant only. This example assumes generation 0.
 
-To enable inline actions for your contract, you need to add the `sysio.code` permission to the desired permission (typically `active`). Use this command:
+```sh
+clio push action sysio.roa addpolicy '{"owner": "inlinectr", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+```
+
+Check the current permissions and free RAM before adding an authority.
 
 ```shell
-clio set account permission alice active --add-code -p alice@active
+clio get account inlinectr
+```
+
+## Step 2: Add sysio.code permission to `inlinectr`'s account
+
+Only grant this authority to code you trust. If `inlinectr@sysio.code` is missing from `active`, add it with the following command.
+
+```shell
+clio set account permission inlinectr active --add-code -p inlinectr@active
 ```
 
 **Arguments:**
 
-* `alice` is the account you want to update.
+* `inlinectr` is the account you want to update.
 * `active` is the permission where you want to add `sysio.code`.
-* `--add-code` instructs the command to include the code permission.
-* `-p alice@active` authorizes the transaction using the account’s active permission.
+* `--add-code` gives the contract code enough weight to meet the permission threshold.
+* `-p inlinectr@active` authorizes the transaction using the account’s active permission.
 
 **Example Output:**
 
 ```shell
-executed transaction: ab5752ecb017f166d56e7f4203ea02631e58f06f2e0b67103b71874f608793e3  160 bytes  231 us
-#         sysio <= sysio::updateauth            {"account":"alice","permission":"active","parent":"owner", ... }
+executed transaction: ...
+#         sysio <= sysio::updateauth            {"account":"inlinectr","permission":"active","parent":"owner", ... }
 ```
 
 ## Step 3: Verify the Permission Update
@@ -68,35 +80,15 @@ executed transaction: ab5752ecb017f166d56e7f4203ea02631e58f06f2e0b67103b71874f60
 After adding the permission, run the following:
 
 ```shell
-clio get account alice
+clio get account inlinectr
 ```
 
 Check that the `active` permission now lists `sysio.code`.
 
 ```txt
-created: 2025-06-30T18:01:49.000
-permissions: 
-     owner     1:    1 SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV
-        active     1:    1 SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV, 1 alice@sysio.code
-
-permission links: 
-     sysio.any: 
-
-memory: 
-     quota:         0 bytes  used:         0 bytes
-
-net bandwidth:  
-     used:                 0 bytes
-     available:            0 bytes
-     limit:                0 bytes
-
-cpu bandwidth:
-     used:                 0 us   
-     available:            0 us   
-     limit:                0 us   
-
-subjective cpu bandwidth:
-     used:                 0 us   
+permissions:
+     owner     1:    1 <your public key>
+        active     1:    1 <your public key>, 1 inlinectr@sysio.code
 ```
 
 ## Step 4: Deploy a Contract That Uses Inline Actions
@@ -120,6 +112,7 @@ public:
 
    [[sysio::action]]
    void testinl(name user) {
+      require_auth(get_self());
       action(
          permission_level{ get_self(), "active"_n },
          get_self(),
@@ -130,6 +123,7 @@ public:
 
    [[sysio::action]]
    void inlinecall(name user) {
+      require_auth(get_self());
       print("Inline action executed for: ", user);
    }
 };
@@ -140,38 +134,21 @@ public:
 Compile the contract using the Wire CDT. Run:
 
 ```sh
-cdt-cpp -abigen  -contract inlinecontract -o inlinecontract/inlinecontract.wasm inlinecontract.cpp -I include
+mkdir -p inlinecontract
+cdt-cpp -abigen -contract inlinecontract -o inlinecontract/inlinecontract.wasm inlinecontract.cpp -I include
 ```
 
-### Create a Contract Account and Deploy the Contract
+### Deploy the Contract
 
-Create an account called  `inlinectr`:
+Return to the project directory in the wallet owner's shell. Check `clio get account inlinectr` again and [compare free RAM with the build](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy). Expand the existing policy if needed before deploying.
 
 ```sh
-clio create account sysio inlinectr SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV -p sysio@active
+clio set contract inlinectr ./inlinecontract -p inlinectr@active
 ```
 
-Then, deploy your contract by setting the contract code on your account:
+## Step 5: Check the Contract Account's sysio.code Permission
 
-```sh
-clio set contract inlinectr inline-contract -p inlinectr
-```
-
-Give `inlinectr` a policy:
-
-```sh
-clio push action sysio.roa addpolicy '{"owner": inlinectr, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0100 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
-```
-
-## Step 5: Add sysio.code Permission to Contract Account
-
-The contract needs `sysio.code` permission to execute inline actions. Add it to `inlinectr`:
-
-```sh
-clio set account permission inlinectr active --add-code -p inlinectr@active
-```
-
-Verify the permission was added:
+Verify the permission from step 2 on the account where you deployed the contract.
 
 ```sh
 clio get account inlinectr
@@ -191,13 +168,15 @@ The `testinl` action triggers an inline call to the `inlinecall` action. To test
 clio push action inlinectr testinl '["alice"]' -p inlinectr@active
 ```
 
-If everything is set up correctly, you should see output indicating that the inline action was executed.
+Look for `testinl` followed by `inlinecall`. The greeting appears when contract console output is enabled.
 
 ```sh
 
-executed transaction: 1d00f751c6fb6c7a2636eecc7fec4b2d4e0baf7066cfa84e800b3d31c6890537  104 bytes  237 us
+executed transaction: ...
 #     inlinectr <= inlinectr::testinl           {"user":"alice"}
 #     inlinectr <= inlinectr::inlinecall        {"user":"alice"}
 >> Inline action executed for: alice
 warning: transaction executed locally, but may not be confirmed by the network yet         ] 
 ```
+
+If you added the grant for this exercise, check that your key alone still satisfies `active` and remove the grant with `clio set account permission inlinectr active --remove-code -p inlinectr@active`.

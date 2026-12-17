@@ -15,7 +15,7 @@ clio wallet keys_by_name [OPTIONS]
 
 ## Description
 
-List public keys from all unlocked wallets, organized by their assigned key names.
+Return named entries from the selected unlocked wallet. Each entry can include its **private key**. The [wallet response type](https://github.com/Wire-Network/wire-sysio/blob/0de3803833b7776a6991475a625ce209a729bd4e/plugins/wallet_plugin/include/sysio/wallet_plugin/wallet_api.hpp) includes the name, public key and private key even though some CLI help describes public keys only.
 
 ## Synopsis
 
@@ -29,44 +29,33 @@ clio wallet keys_by_name
 
 ## Examples
 
-The following examples demonstrate how to use the `clio wallet keys_by_name` command:
+:::danger[Private key output]
+To check signing authority, use [`clio wallet keys`](keys.md) and compare the public keys with the account's permissions. Avoid `keys_by_name` in diagnostics, scripts and shared terminals. Filtering the output still exposes the private keys to the pipeline. If you must access named entries privately, omit `--password` and use the interactive prompt.
+:::
 
-### List all keys by name from unlocked wallets
+### Check public keys safely
 
 ```sh
-clio wallet keys_by_name
+clio wallet keys
 ```
 
-**Output:**
+### List keys by name from the default wallet
 
-```console
-[
-  {
-    "name": "alice_key",
-    "public_key": "SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV"
-  },
-  {
-    "name": "bob_key",
-    "public_key": "SYS5jnmSKrzdBHE9n8hw58y7yxFWBC8SNiG7m8S1crJH3KvAnf9o6"
-  }
-]
+Use an isolated terminal. The examples clear `WALLET_PW` for one command so Clio prompts before showing the keys.
+
+```sh
+env -u WALLET_PW clio wallet keys_by_name
 ```
 
 ### List keys by name from a specific wallet
 
 ```sh
-clio wallet keys_by_name --name my_wallet
+env -u WALLET_PW clio wallet keys_by_name --name my_wallet
 ```
 
-**Where:**
+### Password authentication
 
-- `--name my_wallet` - Specifies the wallet to list keys from
-
-### List keys by name with password authentication
-
-```sh
-clio wallet keys_by_name --name my_wallet --password PW5HuN7hkCBdMNQAa8z3NuThp3LSDtjv77odQYs5t2wgghJq4MUxo
-```
+The interactive prompt works for either example. Never put the password in a command argument.
 
 ## Requirements
 

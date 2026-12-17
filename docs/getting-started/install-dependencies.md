@@ -17,32 +17,38 @@ tags:
 
 ### Ubuntu
 
-Currently supported versions:
-
-- Ubuntu 24.04 Noble
-
-***
+These steps target an isolated Ubuntu 24.04 amd64 development machine.
 
 ### Install `wire-cli`
 
-`wire-cli` is a TypeScript-based command-line tool for spinning up a local node. It automates tasks such as installing Wire Sysio core and CDT, deploying system contracts, and starting blockproducer and chain-api nodes.
+:::danger[Use a disposable host]
+[Wire CLI 0.0.2](https://www.npmjs.com/package/@wireio/wire-cli/v/0.0.2) removes `/root/sysio-wallet` and `/root/.config/wire` during genesis setup. Its chain and producer API templates listen on all interfaces. Keep the host isolated, restrict inbound access and never use it for real wallets. Do not rerun setup to restart a node.
+:::
 
-To install the Wire CLI, run the following command:
+Install Node.js 18 or later and npm first, as described in the CLI README. Check that both commands work and that the directory for system links exists.
 
 ```sh
-npm i -g @wireio/wire-cli
+node --version
+npm --version
+test -d /usr/local/bin || sudo mkdir -p /usr/local/bin
+sudo node --version
+sudo npm --version
+sudo npm install --global --prefix /usr/local @wireio/wire-cli@0.0.2
+sudo sh -c 'test "$(command -v wire-cli)" = /usr/local/bin/wire-cli'
 ```
+
+Stop if any check fails. A user-level Node version manager can give `sudo` a different path. Use a trusted system installation for this setup.
 
 #### Install Dependencies & Start a Local Node
 
-To start a local node, run:
+On the fresh host, `-g` selects genesis mode. The installer starts the nodes and wallet and deploys bundled system contracts. Its default packages target Sysio 1.0.0-dev and CDT 4.1.1. Check installed versions and ABIs before following examples for newer source revisions.
 
 ```sh
 sudo wire-cli install -g
 ```
 
 :::info
-It is important to note that we are *intentially* using wire-cli to launch a full-scale Wire blockchain environment. This is a multi-node setup(**blockproducer**, **bp-relay**, and **chain-api**) with deployed system contracts, resource management, including contract policies, all very similar to a testnet configuration setup.
+Genesis mode initializes a new local chain. Use the matching CDT and runtime for contract examples. Recent CDT builds use KV storage for `multi_index` and require a node with KV support.
 :::
 
 ##### Verify installation
@@ -67,21 +73,21 @@ Wire Sysio executables are located at `/usr/local/bin`.
 **Wire CDT**
 
 ```sh
-which cdt-cpp
-
-Expected Output -> /usr/bin/cdt-cpp
+command -v cdt-cpp
 ```
+
+Expected path for the installer build is `/usr/bin/cdt-cpp`.
 
 or
 
 ```sh
 cdt-cpp --version
-
-Expected Output -> cdt-cpp version 4.1.1
 ```
 
+The installer targets CDT 4.1.1.
+
 :::info
-Wire CDT is located at `/usr/opt` with symlinks to each of its executable in `/usr/bin`. You can list the contents using `ls -la usr/opt/cdt/<version>/bin`.
+Wire CDT is located at `/usr/opt` with symlinks to each of its executable in `/usr/bin`. You can list the contents using `ls -la /usr/opt/cdt/<version>/bin`.
 :::
 
 &nbsp;
@@ -92,14 +98,9 @@ Wire CDT is located at `/usr/opt` with symlinks to each of its executable in `/u
 
 ##### Uninstall Wire Sysio and Wire CDT
 
-```sh
-sudo wire-cli uninstall -y 
-```
-
-:::danger
-The uninstall command above will also remove the **default wallet** installed with Wire Sysio. To keep any imported keys, make sure to back them up before proceeding with deletion.
+:::danger[Wallet removal]
+Uninstalling can delete the default wallet. Only use `sudo wire-cli uninstall -y` when retiring the disposable environment and after protecting anything you need to keep.
 :::
-***
 
 ### Validating `nodeop`
 
@@ -117,15 +118,21 @@ info  [timestamp] nodeop          controller.cpp:2375  log_applied          ] Pr
 info  [timestamp] nodeop          controller.cpp:2375  log_applied          ] Produced block a505dcb166388262... #4248 @ 2026-03-16T15:56:46.500 signed by sysio [trxs: 0, lib: 4246, net: 0, cpu: 100 us, elapsed: 81 us, producing time: 462054 us]
 ```
 
-Verify the `[timestamp]` is a recent one and that you aren't looking at a stale logs.
+Check that timestamps are recent and block numbers are increasing.
 
 To exit logs: <kbd>Ctrl</kbd> + <kbd>C</kbd>
 
 ### Check the Wallet
 
-Open the shell and run the `sudo clio wallet list` command to list available wallets. We need to validate the installation and see that the command line client `clio` is working as intended.
+The installer ran under `sudo`, so check the root user's wallet.
 
-```bash
+```sh
+sudo clio wallet list
+```
+
+**Example output** for a locked wallet
+
+```console
 Wallets:
 [
   "default"
@@ -133,10 +140,10 @@ Wallets:
 ```
 
 :::warning[IMPORTANT]
-Wallets can exist on multiple Linux users. Since we ran the script as `sudo`, the wallet we use is on `sudo`.
+Wallets belong to the user running the wallet daemon. Use the same Linux user throughout the wallet steps.
 :::
 
-From this point forward, you'll be executing commands from your local system.
+If you see `default *`, the wallet is already open and unlocked. A name without `*` means it is locked. If the name is absent, check the user and wallet daemon before opening it. Follow [Manage Local Wallet](./manage-local-wallet-with-clio.md) for the next step.
 
 ### Check `nodeop` endpoints
 
@@ -145,8 +152,11 @@ This step ensures that the RPC API is functioning properly. You can choose one o
 #### 3.1. Using `clio`
 
 ```bash
-clio get info 
+clio -u http://127.0.0.1:8888 get info
+clio -u http://127.0.0.1:8888 get account sysio
 ```
+
+During trusted setup on the isolated host, verify the node and compare `sysio`'s authority with the public key provisioned for this chain. Record the `chain_id` returned by `get info` for later checks. The installer template's `initial_chain_id` and the sample output below are unreliable substitutes.
 
 #### 3.2. HTTP GET request to `/get_info`
 
@@ -197,9 +207,9 @@ Third-party tools used in the steps above:
 
 ### Troubleshooting
 
-When wire-cli is trying to install the binaries and you are getting an error similar to:
+Older builds can fail with a message like this.
 
-```bash
+```console
 Reading package lists... Done
 Building dependency tree... Done
 Reading state information... Done
@@ -215,27 +225,11 @@ The following packages have unmet dependencies:
 E: Unable to correct problems, you have held broken packages.
 ```
 
-- Try and resolve it by looking for exact dependencies at Index of /ubuntu/pool/main/o/openssl
+Check your host before choosing a package.
 
-- Find the exact version of `libssl` , in this case `libssl1.1`
-
-- Download it:
-
-``` bash
-wget http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1-1ubuntu2.1\~18.04.amd64.deb
+```sh
+cat /etc/os-release
+dpkg --print-architecture
 ```
 
-- Install the downloaded package:
-
-```bash
-sudo dpkg -i libssl1.1_1.1.1-1ubuntu2.1~18.04.amd64.deb
-```
-
-Repeat the same for any other packages that appear in the error message.
-
-```bash
-wget http://mirrors.edge.kernel.org/ubuntu/pool/main/i/icu/libicu60_60.2-3ubuntu3.1_amd64.deb
-sudo dpkg -i libicu60_60.2-3ubuntu3.2_amd64.deb
-```
-
-After successfully installing all missing packages, attempt to install the binaries again.
+If a package requires unavailable libraries such as `libssl1.1` or `libicu60`, check the Ubuntu release, architecture and Wire package build. Use a matching distribution package and its supported dependencies. Avoid mixing packages from older Ubuntu releases into a fresh installation. If no matching build is available, record the package versions and exact dependency error for the maintainer.

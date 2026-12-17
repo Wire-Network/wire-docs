@@ -18,7 +18,7 @@ description: Learn how to create development accounts on the Wire blockchain
 - You have also completed [Manage Local Wallet with clio](./manage-local-wallet-with-clio.md) guide.
   
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
+Use the [wallet owner's shell](./manage-local-wallet-with-clio.md#prerequisites) for these commands.
 :::
 
 ## Overview
@@ -36,15 +36,22 @@ In this practical tutorial series, we utilize two user accounts, `bob` and `alic
 ### Prerequisites
 
 - **public key** from the key pair you've created in [Create Development Wallet](manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet) tutorial.
-- Ensure your wallet is [unlocked](manage-local-wallet-with-clio#unlock-a-wallet)
+- Ensure your wallet is [unlocked](manage-local-wallet-with-clio.md#unlock-a-wallet)
+
+After a new login, terminal or user switch, set `PUBLIC_KEY` again in the shell running `clio`. Replace the placeholder with the public key from [your wallet](./manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet). Check that the wallet can also authorize `sysio` on this local chain.
+
+```bash
+clio wallet keys
+export PUBLIC_KEY='replace-with-your-development-public-key'
+```
 
 ### Steps
 
 #### Step 1: Use `clio` to create test accounts
 
 ```bash
-clio create account sysio bob $PUBLIC_KEY
-clio create account sysio alice $PUBLIC_KEY
+clio create account sysio bob "$PUBLIC_KEY"
+clio create account sysio alice "$PUBLIC_KEY"
 ```
 
 Here is the output of the first command, confirming that the transaction has been broadcast:
@@ -65,30 +72,19 @@ clio get account alice
 
 ![get-account](/img/clio-get-account.png)
 
+## Before signing or sending tokens
+
+Check the account's authority, available resources and [existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before its first action. A policy allocates resources. It does not give the wallet signing authority or fund a transfer.
+
+Before a [transfer](../guides/how-to-submit-a-transaction.md) or tip, verify the sender's balance on the same network. A Hub session alone cannot authorize Clio. If needed, fund a Clio-controlled account from an authorized source first.
+
 ## Quick Account Facts
 
-For a clear understanding of how Wire accounts and their associated public keys function, please refer to the table below:
-
-| Label                            | Details                                                                                                    |
-|----------------------------------|------------------------------------------------------------------------------------------------------------|
-| **Account Identification**       | Each account is uniquely identified by its account name, not by its public key.                            |
-|                                  | Changing the public key does not alter the ownership of the `sysio` account.                                 |
-| **Owner and Active Public Keys** | The account (e.g., `alice`) has both an owner and an active public key.                                    |
-|                                  | `sysio`’s authorization structure uses separate keys for owner and active permissions for enhanced security. |
-| **Security Practices**           | Store the owner key in a cold wallet to minimize exposure.                                                 |
-|                                  | If the active key is compromised, the owner key can be used to regain control of the account.              |
-| **Authorization Hierarchy**      | With owner permission, you can change the private key of the active permission.                            |
-|                                  | The active permission cannot change the owner key.                                                         |
+Account names identify accounts on one chain. Authorities determine who can act. With only one public key argument, Clio uses it for both `owner` and `active`. These examples also share a key between Alice and Bob. That is convenient only for disposable local exercises. The authorization examples check the declared actor even when both accounts use the same key.
 
 ## Troubleshooting
 
-### `[clio: Failed to connect to nodeop at ](http://127.0.0.1:8888/); is nodeop running?`
-
-Doublecheck if `nodeop` is running; and use `/opt/wire-network/blockproducer/stop.sh` and `/opt/wire-network/blockproducer/start.sh` to restart the node.
-
-```bash
-pidof nodeop
-```
+If Clio cannot connect, check the selected endpoint, API node and [recent block production](./install-dependencies.md#validating-nodeop) before retrying. If account creation has an uncertain result, look up the account before submitting it again.
 
 ## Reference
 

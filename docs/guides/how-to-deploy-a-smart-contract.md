@@ -22,14 +22,8 @@ This guide provides instructions to deploy a smart contract.
 :::
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
+Run `clio wallet list`. If the wallet is locked, [unlock it at the prompt](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet). Verify the deployment account's authority and [resource allocation](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy).
 :::
-
-* Make sure your wallet is unlocked.
-
-```sh
-clio wallet unlock --name=default --password "$(cat path/to/password-file)"
-```
 
 ## Steps
 

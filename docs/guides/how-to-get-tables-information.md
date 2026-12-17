@@ -22,7 +22,7 @@ This guide explains how to query data from a smart contract's multi-index table 
 :::
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
+Table reads use the chain RPC and require no wallet unlock.
 :::
 
 * Understand the following:
@@ -31,8 +31,10 @@ The install process has already set up the wallet for the *root* user. To intera
 
 ## Command
 
+Check `clio get table --help` first. Older releases require the scope between the contract and table. Use `clio get table company company employees` on those releases. For versions with `--scope`, use the following form.
+
 ```sh
-clio get table <contract> <scope> <table>
+clio get table <contract> <table> [--scope <scope>]
 ```
 
 ### Parameters
@@ -40,44 +42,39 @@ clio get table <contract> <scope> <table>
 | Parameter | Description |
 |-----------|-------------|
 | `contract` | The account name where the contract is deployed |
-| `scope` | The scope within the contract |
+| `scope` | The scope for a scoped table |
 | `table` | The name of the table to query |
 
 ## Example
 
-Query the `abihash` table from the `sysio` contract:
+After deploying the [Company contract](../smart-contract-development/company-contract.md),
+read employee records in the contract's own scope. The following examples use `--scope`.
 
 ```sh
-clio get table sysio sysio abihash
+clio get table company employees --scope company
 ```
 
-**Example Output:**
+**Example Output** before inserting any rows
 
 ```json
-{
-  "rows": [{
-      "owner": "sysio",
-      "hash": "38589666191bf8ad1f1c3e9ee0387f4e7d77ed9a410d5f2f35698aaf82e0f94d"
-    }
-  ],
-  "more": false,
-  "next_key": ""
-}
+{"rows": [], "more": false, "next_key": ""}
 ```
 
 ### Additional Options
 
-Limit the number of rows returned:
+Limit the number of rows returned.
 
 ```sh
-clio get table sysio sysio abihash --limit 3
+clio get table company employees --scope company --limit 3
 ```
 
-Query with a lower bound:
+Query with the lower bound returned in `next_key` when `more` is true. Set `NEXT_KEY` to the exact cursor.
 
 ```sh
-clio get table sysio sysio abihash --lower sysio
+clio get table company employees --scope company --lower "${NEXT_KEY:?Set the next_key from the last page}"
 ```
+
+Follow the [CLI reference](../api-reference/tooling/clio/command-reference/get/table.md) for continuation keys.
 
 ## Reference
 

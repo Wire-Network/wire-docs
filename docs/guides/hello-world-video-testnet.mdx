@@ -3,15 +3,15 @@
 
 ## Overview 
 
-This tutorial demonstrates how to deploy a simple `hello-world` smart contract on the Wire Testnet. We’ll create a new contract account, build and deploy the contract, and then invoke its action both from the Wire Hub and via the command line using `clio`.
+Build the [Hello World contract](../smart-contract-development/hello-world-contract-short.md) with its authorization check enabled, deploy to an approved Wire testnet account and call `hi` as that account.
 
 ## Prerequisites
 
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user. All `clio` commands in this tutorial are prefixed with `sudo`.
+:::warning[Check the target first]
+The video shows an earlier Hub workflow. Confirm the selected testnet, RPC URL, chain ID and account permissions independently. Developer account provisioning can differ by deployment. Keep local development keys and wallet credentials off testnet.
 :::
 
 import IFrameWindow from '@site/src/components/IFrameWindow';
@@ -22,29 +22,26 @@ import IFrameWindow from '@site/src/components/IFrameWindow';
 ## Steps 
 ### 1. Connect to the Wire Hub & Create Your Wire Testnet Account
 
-- **Open [Wire Hub](https://hub.wire.network)** in your browser.  
-- **Connect your wallet** (e.g., MetaMask).  
-   - Once connected, the Hub should display your account’s public address.  
-- **Create your on-chain account** in the [Wire Testnet Explorer](https://hub.wire.network/explore):  
-   - You’ll be prompted to **sign a message** in MetaMask to retrieve your public key.  
-   - After signing, the system creates a new user account associated with that public key.
-
+- **Open Wire Hub** for the testnet confirmed by the operator.
+- **Connect your wallet** and verify the selected account.
+- **Create an on-chain account** if the deployment supports self-service accounts. Review the network and message before signing. Otherwise obtain a dedicated test account from the operator.
 
 ---
 
 ### 2. Request a Developer Contract Policy
 
-- **Open the [Node Owner Dashboard](https://hub.wire.network/explore/node-owner)**.  
-- **Request `Developer Contract Policy`** for a new contract account:  
-   - Randomly generated usernames and keys are displayed. You can shuffle them if you want.  
-   - **Save these credentials** in a secure place — this account will be the contract account you will deploy your contract to.
+- **Request a Developer Contract Policy** in the node owner dashboard if available. Otherwise confirm the allocation with the operator.
+- **Verify the contract account** and its public keys. This account can differ from your Hub login. Choose an authorized, disposable account without an existing application.
 
-- Confirm the new contract policy was created. In the [Wire Hub](https://hub.wire.network) or [Explorer](https://hub.wire.network/explore), you should see:
-   - **Account Type**: `Contract Account`
-   - **Public Keys**: Matching the public key you just saved.
+Set `WIRE_TESTNET_RPC` to the verified testnet URL and `CONTRACT_ACCOUNT` to that account name in this shell. Check the reported chain ID against the one supplied by the operator. Verify the account's active authority and free resources before proceeding.
 
+```sh
+clio -u "${WIRE_TESTNET_RPC:?Set the testnet URL}" get info
+clio -u "$WIRE_TESTNET_RPC" get account "${CONTRACT_ACCOUNT:?Set the contract account}"
+clio -u "$WIRE_TESTNET_RPC" get code "$CONTRACT_ACCOUNT"
+```
 
----
+Stop on a mismatch, missing resources or unexpected code. The local issuer and policy amounts in the earlier exercise are specific to its local chain.
 
 ### 3. Clone the Contract Repository
 
@@ -54,25 +51,34 @@ Clone the existing GitHub repository containing the `hello-world` contract to yo
 git clone https://github.com/Wire-Network/guides.git && cd guides/hello-world-contract
 ```
 
-### 4. Import the private key (from your contract account)
+### 4. Import the private key (if needed)
 
-Ensure your wallet is unlocked: 
-
-```sh 
-sudo clio wallet unlock --name=default --password "$(cat /path/to/wallet-password.txt)"
-```
-
-Then, import the key pair generated in [Step 2](#2-request-a-developer-contract-policy):
+Use a separate [wallet](../getting-started/manage-local-wallet-with-clio.md#create-a-wallet) for this testnet and run Clio as its owner. The example assumes a wallet named `testnet`. Clio considers all unlocked wallets. Lock unrelated wallets or use a separate wallet daemon.
 
 ```sh
-sudo clio wallet import --private-key <YOUR_PRIVATE_KEY>
+clio wallet list
 ```
 
+For an existing `testnet` wallet, run only the steps needed. Skip `open` if listed and `unlock` if already marked `*`.
 
+```sh
+clio wallet open --name testnet
+clio wallet unlock --name testnet
+clio wallet keys
+```
+
+Compare the public keys with the contract account's active authority. If you need to import a dedicated test key you control, enter it at the prompt. A Hub connection does not grant Clio signing authority.
+
+```sh
+clio wallet import --name testnet
+clio wallet keys
+```
+
+Confirm the public key satisfies the intended account's active authority before continuing.
 
 ### 5. Compile the Contract
 
-Compile it using the `./build.sh`. This script uses the Wire Contract Development Toolkit (CDT) the `hello-world` contract into WebAssembly (WASM) format. The script will create a compilation folder `hello/` with the WASM and ABI files.
+Check the contract source before building. Keep `require_auth(user)` enabled inside `hi`, as in [the authorization exercise](../smart-contract-development/hello-world-contract-short.md#5-change-the-contract-code). If the cloned sample omits this check, add it and rebuild. Run the reviewed build script as an ordinary user from the contract directory. It clears the `hello/` output folder.
 
 ```bash
 ./build.sh
@@ -94,89 +100,57 @@ Upon successful compilation, you will see a `hello/` folder with `hello.abi` and
 
 #### Edit the Deploy Script
 
-- Open the deploy script (e.g., `deploy.sh`).
-- Add -u parameter with the RPC of the testnet - `https://testnet-00.wire.foundation`
-- Set the authority/permissions parameter (`-p`) to the contract account’s own username. The contracts deploys using its own authority (`-p <contractUsername>@active`).
-- Set the parameter after `contract` subcommand to match the contract account's username as well.
+Use a separate copy of `deploy.sh` for testnet. Replace its deployment command with the one below. Run the command directly as the wallet owner or use the reviewed script below. Choose one method.
 
 :::info
-Don't forget adding the `-u` to the deploy script. The video was recorded on a server already connected to the testnet locally, hence it was unintentionally omitted.
+Keep `-u` explicit. Verify the URL, chain ID, contract account and signing permission before submitting. See [`clio set contract`](/docs/api-reference/tooling/clio/command-reference/set/set-contract.md).
 :::
 
 ```sh title="deploy.sh"
-sudo clio -u https://testnet-00.wire.foundation set contract contractAccount ./hello -p contractAccount@active
+clio -u "${WIRE_TESTNET_RPC:?}" set contract "${CONTRACT_ACCOUNT:?}" ./hello -p "$CONTRACT_ACCOUNT@active"
 ```
 
-See more information about `clio set contract` [here](/docs/api-reference/tooling/clio/command-reference/set/set-contract).
-
-Run the deploy script:
+If using the script, export both variables so the script receives them.
 
 ```sh
+export WIRE_TESTNET_RPC CONTRACT_ACCOUNT
 ./deploy.sh
 ```
-If successful, you’ll see a transaction receipt indicating “executed success”.
 
-- In the [Wire Hub](https://hub.wire.network) or [Explorer](https://hub.wire.network/explore), navigate to the *Accounts* -> *Contract Accounts* list. You should see your new contract.
-- You can then inspect tables and actions under the *Contract* tab on the contract’s account page.
+Check the receipt and confirm inclusion before continuing. Compare the code hash on that same chain with the local WASM hash. Confirm that `hi` takes one account name.
+
+```sh
+sha256sum hello/hello.wasm
+clio -u "${WIRE_TESTNET_RPC:?}" get code "${CONTRACT_ACCOUNT:?}"
+clio -u "$WIRE_TESTNET_RPC" get abi "$CONTRACT_ACCOUNT"
+```
 
 #### Testing the `hi()` Action from the Wire Hub
 
-The Hello World contract includes a single action called `hi()`, which logs a greeting in the console.
+If the selected Hub supports contract actions, open the deployed account on the same testnet, choose `hi` and enter the connected signing account as `user`. Verify the target contract, network and actor in the approval prompt.
 
-- In the [Wire Hub](https://hub.wire.network), open the *Contract* Tab for your contract’s account.
-- You’ll see *Actions* listed (in this case, just `hi`) and parameters field.
-- To invoke the action, enter a username(e.g. `bob`) and click Submit.
-- The Hub displays a receipt upon success, and you can view the console log output:
+For example, a signer named `bob` can call `hi` with `bob`. If the console is enabled, look for a greeting like this.
 
 ```txt
 Hello, bob
 ```
 
-- Copy the transaction ID to search the transaction and view the Transaction Detail page.
-
+Copy the transaction ID to verify inclusion in the explorer.
 
 #### Testing the `hi` Action with `clio`
 
-- Push an action with your personal Authority (Fails)
+- **Missing authority** occurs if `user` is `bob` and only a different account authorizes the call. The contract rejects it at `require_auth(user)`. A missing signing key can also prevent submission before execution.
+- **Match the authority** by using the same account as the `user` argument and the authorizing actor.
 
-   Let's attempt to push an action with your personal authority (Fails)
+```sh
+clio -u "${WIRE_TESTNET_RPC:?}" push action "${CONTRACT_ACCOUNT:?}" hi "[\"$CONTRACT_ACCOUNT\"]" -p "$CONTRACT_ACCOUNT@active"
+```
 
-   ```sh
-   sudo clio -u https://testnet-00.wire.foundation push action <contractAccount> hi '["bob"]' -p <yourWireUsername>@active
-   ```
-
-   It will fail because you haven’t imported your personal account’s private key into your local clio wallet.
-
-   ```sh 
-   Error 3090003: Provided keys, permissions, and delays do not satisfy declared authorizations
-   Ensure that you have the related private keys inside your wallet and your wallet is unlocked.
-   Error Details:
-   transaction declares authority '{"actor":"yourWireUsername","permission":"active"}', but does not have signatures for it.
-   ```
-
-- Push the Action with the Contract’s Authority (Succeeds)
-
-   Run the command again, but use the contract policy account authority:
-
-   ```sh
-   sudo clio -u https://testnet-00.wire.foundation push action <contractAccount> hi '["bob"]' -p <contractAccount>@active
-   ```
-
-   Output:
-
-   ```sh
-   executed transaction: success
-   Hello, bob
-   ```
-
+Keep the contract check in place. Verify the receipt and transaction ID on the intended chain. If submission times out, reconcile the transaction before retrying.
 
 ---
 
-🎉 Congratulations! You’ve successfully:
- - Created a Wire Testnet account
- - Requested a Developer Contract Policy
- - Built and Deployed a `hello-world` contract
- - Tested the contract actions via the Wire Hub and from the command line (clio)
+You have now checked the contract account, built and deployed `hello` and tested its authorization.
 
 ## References
 

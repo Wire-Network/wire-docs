@@ -13,7 +13,7 @@ tags:
 
 This article demonstrates how a smart contract developer implements return values from an action.
 
-In order to accomplish this, we use the `return` statement and pass the desired returned value, which can be of any C++ primitive type, a standard library type, or a user defined type.
+Use `return` with a serializable type supported by the contract ABI.
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ In order to accomplish this, we use the `return` statement and pass the desired 
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
 :::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing. Return to your project directory after switching shells.
 :::
 
 ## Steps
@@ -94,24 +94,34 @@ action_response namecheck::checkwithrv( name nm ) {
 
 ### Build & Deploy the contract
 
-#### Create an account
+#### Build
 
 ```sh
-clio create account sysio namecheck PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63 -p sysio@active
+cdt-cpp -abigen -contract namecheck -I ./include -o ./namecheck/namecheck.wasm src/namecheck.cpp
+```
+
+#### Create an account
+
+Return to the project directory in the wallet owner's shell. Set `PUBLIC_KEY` to a development public key from that wallet.
+
+```sh
+clio create account sysio namecheck "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 #### Issue a policy
 
+[Check the policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) first. Check issuer authority and adjust the sample RAM weight to fit the contract. Only issue a missing grant.
+
 ```sh
-clio push action sysio.roa addpolicy '{"owner": namecheck, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0050 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "namecheck", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
-#### Build & Deploy
+#### Deploy
+
+Verify the free RAM with `clio get account namecheck` before deploying.
 
 ```sh
-cdt-cpp --abigen -contract=namecheck -I=./include -o=./namecheck/namecheck.wasm src/namecheck.cpp
-
-clio set contract namecheck ./namecheck -p namecheck@active -x 3600 
+clio set contract namecheck ./namecheck -p namecheck@active
 ```
 
 ### Invoke the actions

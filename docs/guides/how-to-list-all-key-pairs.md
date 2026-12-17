@@ -1,6 +1,6 @@
 ---
 id: how-to-list-all-key-pairs
-description: Learn how to list all public and private keys stored in your wallet using clio.
+description: Identify public signing keys in Clio and distinguish commands that reveal private material.
 tags:
   - guide
   - keys
@@ -17,24 +17,20 @@ tags:
 | The `clio` tool is bundled with the Wire software. [Installing Wire Core](/docs/getting-started/install-dependencies.md) will also install the clio tool.
 :::
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
-:::
-
 * Understand [public](/docs/introduction/glossary.md#public-key) and [private key](/docs/introduction/glossary.md#private-key).
 
 ## Steps
 
 ### 1. Unlock your wallet
 
-```sh
-clio wallet unlock --password "$(cat /opt/wire-network/secrets/wallet_password.txt)"
-```
+:::warning[REMINDER]
+Run `clio wallet list` as the wallet owner. A star means the wallet is already unlocked. Otherwise follow the [wallet guide](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet).
+:::
 
-Or use the unlock script:
+For a locked default wallet, enter the password at the prompt.
 
 ```sh
-/opt/wire-network/unlock_wallet.sh
+clio wallet unlock --name default
 ```
 
 ### 2. List all public keys
@@ -43,72 +39,45 @@ Or use the unlock script:
 clio wallet keys
 ```
 
+This returns public keys across unlocked wallets. Compare them with the authority shown by `clio get account alice` for the account and permission you intend to use. Check thresholds and delegated permissions when an authority requires more than one key.
+
 **Example Output**
 
 ```json
-[
-  "PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63",
-  "PUB_K1_7xDsNqjei5ikWPsm7qCvqKGDyDBZtRg7T2YT1tCojALuS33Tb7"
-]
+["<public key>"]
 ```
 
 ### 3. List all key pairs (public and private)
 
+:::danger
+Both commands below can expose private keys. For routine checks, stop at step 2. Never collect private keys in logs, screenshots or support requests. Clio can read `WALLET_PW` before prompting. The examples unset it for one command so the password prompt appears first.
+:::
+
+For a private session with a disposable wallet, [`private_keys`](../api-reference/tooling/clio/command-reference/wallet/private-keys.md) prompts for the selected wallet's password.
+
 ```sh
-clio wallet private_keys
+env -u WALLET_PW clio wallet private_keys --name default
 ```
 
-**Example Output**
+**Example Output** (redacted)
 
 ```json
-[
-  [
-    "PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63",
-    "PVT_K1_2bfGi9rYsXQSXXTvJbDAPhHLQUojjaNLomdm3cEJ1XTzMqUt3V"
-  ],
-  [
-    "PUB_K1_7xDsNqjei5ikWPsm7qCvqKGDyDBZtRg7T2YT1tCojALuS33Tb7",
-    "PVT_K1_hptMzcHHWcdiMDjMi59WS65m71H9jUW8comf52ktBG3tWxs2Q"
-  ]
-]
+[["<public key>", "<redacted>"]]
 ```
-
-:::danger
-| You should **NEVER** reveal your private keys in a production environment!
-:::
 
 ### 4. List keys by name
 
-If you have assigned names to your keys using `clio wallet set_key_name`, you can list them with their names:
+[`keys_by_name`](../api-reference/tooling/clio/command-reference/wallet/keys-by-name.md) also prompts for the wallet password. Its output includes the key name and both keys.
 
 ```sh
-clio wallet keys_by_name --password <wallet_password>
+env -u WALLET_PW clio wallet keys_by_name --name default
 ```
 
-**Example Output**
+**Example Output** (redacted)
 
 ```json
-[
-  [
-    "devkey",
-    {
-      "key_name": "devkey",
-      "public_key": "PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63",
-      "private_key": "PVT_K1_2bfGi9rYsXQSXXTvJbDAPhHLQUojjaNLomdm3cEJ1XTzMqUt3V"
-    }
-  ],
-  [
-    "testkey",
-    {
-      "key_name": "testkey",
-      "public_key": "PUB_K1_7xDsNqjei5ikWPsm7qCvqKGDyDBZtRg7T2YT1tCojALuS33Tb7",
-      "private_key": "PVT_K1_hptMzcHHWcdiMDjMi59WS65m71H9jUW8comf52ktBG3tWxs2Q"
-    }
-  ]
-]
+[["my-key", {"key_name":"my-key","public_key":"<public key>","private_key":"<redacted>"}]]
 ```
-
-This is useful when managing multiple keys, as it shows the key name alongside the public and private key pair.
 
 :::tip
 To assign a name to a key, use `clio wallet set_key_name`. See the [set_key_name command reference](/docs/api-reference/tooling/clio/command-reference/wallet/set-key-name.md) for more details.
