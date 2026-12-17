@@ -100,14 +100,21 @@ Upon successful compilation, you will see a `hello/` folder with `hello.abi` and
 
 #### Edit the Deploy Script
 
-Use a separate copy of `deploy.sh` for testnet. Replace its deployment command with the one below. Run the reviewed script once as the wallet owner or run that command directly.
+Use a separate copy of `deploy.sh` for testnet. Replace its deployment command with the one below. Run the command directly as the wallet owner or use the reviewed script below. Choose one method.
 
 :::info
 Keep `-u` explicit. Verify the URL, chain ID, contract account and signing permission before submitting. See [`clio set contract`](/docs/api-reference/tooling/clio/command-reference/set/set-contract.md).
 :::
 
-```sh
+```sh title="deploy.sh"
 clio -u "${WIRE_TESTNET_RPC:?}" set contract "${CONTRACT_ACCOUNT:?}" ./hello -p "$CONTRACT_ACCOUNT@active"
+```
+
+If using the script, export both variables so the script receives them.
+
+```sh
+export WIRE_TESTNET_RPC CONTRACT_ACCOUNT
+./deploy.sh
 ```
 
 Check the receipt and confirm inclusion before continuing. Compare the code hash on that same chain with the local WASM hash. Confirm that `hi` takes one account name.
