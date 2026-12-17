@@ -60,7 +60,8 @@ public:
 ### 3\. Build the Contract
 
 ```sh
-cdt-cpp -abigen  -contract returndemo -o returndemo/returndemo.wasm returndemo.cpp -I include
+mkdir -p returndemo
+cdt-cpp -abigen -contract returndemo -o returndemo/returndemo.wasm returndemo.cpp -I include
 ```
 
 ### 4\. Deploy the Contract
