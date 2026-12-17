@@ -27,6 +27,29 @@ clio wallet private_keys
   [--password <password>]           # The password returned by wallet create
 ```
 
-## Check public keys safely
+## Examples
 
+:::danger[Private key output]
 Use [`clio wallet keys`](keys.md) to check which public keys are available for signing. Neither account creation nor an authority check needs private key output. Keep `private_keys` out of logs, support requests and shared terminals. If you need private access, omit `--password` and use the interactive prompt.
+
+:::
+
+### Check public keys safely
+
+```sh
+clio wallet keys
+```
+
+### List private keys from the default wallet
+
+Use an isolated terminal. The examples clear `WALLET_PW` for one command so Clio prompts before showing the keys.
+
+```sh
+env -u WALLET_PW clio wallet private_keys
+```
+
+### List private keys from a specific wallet
+
+```sh
+env -u WALLET_PW clio wallet private_keys --name my_wallet
+```

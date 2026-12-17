@@ -22,17 +22,19 @@ These steps target an isolated Ubuntu 24.04 amd64 development machine.
 ### Install `wire-cli`
 
 :::danger[Use a disposable host]
-[Wire CLI 0.0.2](https://www.npmjs.com/package/@wireio/wire-cli/v/0.0.2) removes `/root/sysio-wallet` and `/root/.config/wire` during genesis setup. Its chain API template listens on all interfaces. Keep the host isolated, restrict inbound access and never use it for real wallets. Do not rerun setup to restart a node.
+[Wire CLI 0.0.2](https://www.npmjs.com/package/@wireio/wire-cli/v/0.0.2) removes `/root/sysio-wallet` and `/root/.config/wire` during genesis setup. Its chain and producer API templates listen on all interfaces. Keep the host isolated, restrict inbound access and never use it for real wallets. Do not rerun setup to restart a node.
 :::
 
-Install Node.js and npm first. This CLI version declares no Node engine range. Check that both commands work and that the directory for system links exists.
+Install Node.js 18 or later and npm first, as described in the CLI README. Check that both commands work and that the directory for system links exists.
 
 ```sh
 node --version
 npm --version
 test -d /usr/local/bin || sudo mkdir -p /usr/local/bin
-npm install -g @wireio/wire-cli@0.0.2
-sudo sh -c 'command -v node && command -v wire-cli'
+sudo node --version
+sudo npm --version
+sudo npm install --global --prefix /usr/local @wireio/wire-cli@0.0.2
+sudo sh -c 'test "$(command -v wire-cli)" = /usr/local/bin/wire-cli'
 ```
 
 Stop if any check fails. A user-level Node version manager can give `sudo` a different path. Use a trusted system installation for this setup.
@@ -44,6 +46,10 @@ On the fresh host, `-g` selects genesis mode. The installer starts the nodes and
 ```sh
 sudo wire-cli install -g
 ```
+
+:::info
+Genesis mode initializes a new local chain. Use the matching CDT and runtime for contract examples. Recent CDT builds use KV storage for `multi_index` and require a node with KV support.
+:::
 
 ##### Verify installation
 
@@ -70,11 +76,15 @@ Wire Sysio executables are located at `/usr/local/bin`.
 command -v cdt-cpp
 ```
 
+Expected path for the installer build is `/usr/bin/cdt-cpp`.
+
 or
 
 ```sh
 cdt-cpp --version
 ```
+
+The installer targets CDT 4.1.1.
 
 :::info
 Wire CDT is located at `/usr/opt` with symlinks to each of its executable in `/usr/bin`. You can list the contents using `ls -la /usr/opt/cdt/<version>/bin`.
@@ -85,6 +95,8 @@ Wire CDT is located at `/usr/opt` with symlinks to each of its executable in `/u
 ***
 
 #### Removing Wire Sysio and Wire CDT
+
+##### Uninstall Wire Sysio and Wire CDT
 
 :::danger[Wallet removal]
 Uninstalling can delete the default wallet. Only use `sudo wire-cli uninstall -y` when retiring the disposable environment and after protecting anything you need to keep.
@@ -118,6 +130,19 @@ The installer ran under `sudo`, so check the root user's wallet.
 sudo clio wallet list
 ```
 
+**Example output** for a locked wallet
+
+```console
+Wallets:
+[
+  "default"
+]
+```
+
+:::warning[IMPORTANT]
+Wallets belong to the user running the wallet daemon. Use the same Linux user throughout the wallet steps.
+:::
+
 If you see `default *`, the wallet is already open and unlocked. A name without `*` means it is locked. If the name is absent, check the user and wallet daemon before opening it. Follow [Manage Local Wallet](./manage-local-wallet-with-clio.md) for the next step.
 
 ### Check `nodeop` endpoints
@@ -128,7 +153,10 @@ This step ensures that the RPC API is functioning properly. You can choose one o
 
 ```bash
 clio -u http://127.0.0.1:8888 get info
+clio -u http://127.0.0.1:8888 get account sysio
 ```
+
+During trusted setup on the isolated host, verify the node and compare `sysio`'s authority with the public key provisioned for this chain. Record the `chain_id` returned by `get info` for later checks. The installer template's `initial_chain_id` and the sample output below are unreliable substitutes.
 
 #### 3.2. HTTP GET request to `/get_info`
 
@@ -178,5 +206,30 @@ Third-party tools used in the steps above:
 - [jq](https://jqlang.github.io/jq/download/)
 
 ### Troubleshooting
+
+Older builds can fail with a message like this.
+
+```console
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+Note, selecting 'wire-sysio' instead of './wire-sysio-6.0.0-dev_amd64.deb'
+Some packages could not be installed. This may mean that you have
+requested an impossible situation or if you are using the unstable
+distribution that some required packages have not yet been created
+or been moved out of Incoming.
+The following information may help to resolve the situation:
+The following packages have unmet dependencies:
+ sysio : Depends: libssl1.1 but it is not installable
+         Depends: libicu60 but it is not installable
+E: Unable to correct problems, you have held broken packages.
+```
+
+Check your host before choosing a package.
+
+```sh
+cat /etc/os-release
+dpkg --print-architecture
+```
 
 If a package requires unavailable libraries such as `libssl1.1` or `libicu60`, check the Ubuntu release, architecture and Wire package build. Use a matching distribution package and its supported dependencies. Avoid mixing packages from older Ubuntu releases into a fresh installation. If no matching build is available, record the package versions and exact dependency error for the maintainer.

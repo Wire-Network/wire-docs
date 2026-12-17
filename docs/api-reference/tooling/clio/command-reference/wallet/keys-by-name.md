@@ -27,9 +27,35 @@ clio wallet keys_by_name
   [--password <password>]             # The password returned by wallet create
 ```
 
-## Check public keys safely
+## Examples
 
+:::danger[Private key output]
 To check signing authority, use [`clio wallet keys`](keys.md) and compare the public keys with the account's permissions. Avoid `keys_by_name` in diagnostics, scripts and shared terminals. Filtering the output still exposes the private keys to the pipeline. If you must access named entries privately, omit `--password` and use the interactive prompt.
+:::
+
+### Check public keys safely
+
+```sh
+clio wallet keys
+```
+
+### List keys by name from the default wallet
+
+Use an isolated terminal. The examples clear `WALLET_PW` for one command so Clio prompts before showing the keys.
+
+```sh
+env -u WALLET_PW clio wallet keys_by_name
+```
+
+### List keys by name from a specific wallet
+
+```sh
+env -u WALLET_PW clio wallet keys_by_name --name my_wallet
+```
+
+### Password authentication
+
+The interactive prompt works for either example. Never put the password in a command argument.
 
 ## Requirements
 

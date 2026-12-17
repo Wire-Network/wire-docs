@@ -14,8 +14,10 @@ Weights use units of 0.0001 SYS. A resource allocation does not credit a spendab
 The issuer authorizes changes to its policies. A policy gives the recipient capacity.
 Charging that account for another contract's storage can also require explicit `sysio.payer` authorization.
 
+:::info
 This reference covers resource policies on the [Sysio contract revision](https://github.com/Wire-Network/wire-sysio/blob/0de3803833b7776a6991475a625ce209a729bd4e/contracts/sysio.roa/sysio.roa.cpp).
 Check the target ABI with `clio get abi sysio.roa`. The [Wire CLI 0.0.2 installer](../../../getting-started/install-dependencies.md) bundles a different contract. Its policy action fields match this reference, but its registration actions and tables differ.
+:::
 
 ## Actions
 
@@ -26,8 +28,10 @@ Check the target ABI with `clio get abi sysio.roa`. The [Wire CLI 0.0.2 installe
 
 ### `setbyteprice`
 
+:::info
 After activation, `sysio.roa` can change `bytes_per_unit` (uint64).
 Existing policies retain their stored conversion rate when expanded or reduced.
+:::
 
 ### Node owner registration
 
@@ -37,11 +41,10 @@ Privileged bootstrap registration is separate from the normal node-license flow.
 
 ### Check an existing policy
 
-Look up the recipient (`owner`) within the node owner's scope (`issuer`).
+Look up the recipient (`owner`) within the node owner's scope (`issuer`). Run `clio get table --help` first. If it requires positional scope, use `clio get table sysio.roa nodeownera policies` instead of the `--scope` form below.
 For example, inspect the local issuer and the recipient's resource limits.
 
 ```sh
-clio get table --help
 clio get table sysio.roa policies --scope nodeownera
 clio get account company
 ```
@@ -50,11 +53,15 @@ Use [the syntax for your clio version](../../tooling/clio/command-reference/get/
 Check all pages before treating a policy as missing. If the row exists and its limits suffice,
 skip the grant. If the read failed or a prior submission is uncertain, reconcile the row before retrying.
 
+:::info[Size the deployment]
+For a first deployment, budget [10 times the WASM byte count](https://github.com/Wire-Network/wire-sysio/blob/0de3803833b7776a6991475a625ce209a729bd4e/docs/roa-overview.md#a-developer-deploys-a-contract) plus the packed ABI, metadata and storage for rows. At 104 bytes per 0.0001 SYS, `1.0000 SYS` of RAM weight grants 1,040,000 bytes. Use your chain's rate for a new policy or the stored rate for an expansion. Recheck free RAM with `clio get account` before deployment.
+:::
+
 ### `addpolicy`
 
 Create one row for this issuer and owner. The recipient account must exist.
 The issuer must be a registered node owner in the selected generation and have enough free SYS.
-The issuer pays RAM for the policy row. Both creation and expansion reject unlimited RAM, and unlimited CPU or NET on non-system accounts. A duplicate fails. Use [`expandpolicy`](#expandpolicy)
+The issuer pays RAM for the policy row in the linked revision. [Earlier contracts](https://github.com/Wire-Network/wire-sysio/blob/ce0e5c75440e6ec8d533f1abd21e161bc547a04f/contracts/sysio.roa/sysio.roa.cpp) billed `sysio.roa`. Both require issuer authorization. Both creation and expansion reject unlimited RAM, and unlimited CPU or NET on non-system accounts. A duplicate fails. Use [`expandpolicy`](#expandpolicy)
 to increase an existing allocation.
 
 | Parameter | ABI type | Meaning |
@@ -151,7 +158,7 @@ The global `roastate` table stores a `roa_state` record.
 
 ---
 
-### Account limits
+### `reslimit` (legacy)
 
 Use `clio get account <owner>` to inspect effective resource limits. The
 `policies` table shows one issuer's allocation. The CLI 0.0.2 bundle includes `reslimit`. The linked Sysio revision omits it.

@@ -9,14 +9,24 @@ tags:
 
 ## Prerequisites
 
-- You have successfully installed Wire Sysio and Wire CDT on your computer and you have a local chain running. See [Install Dependencies & Start a local node](/docs/getting-started/install-dependencies.md) article.
-- Use the [wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) and a development public key you control. Check that the wallet can authorize `sysio`. Create the test accounts and [check their resources](./contracts/sysio.roa.md#check-an-existing-policy) before deployment.
+- Use a disposable local node with compatible Sysio, CDT and system contract revisions. The [Wire CLI 0.0.2 installer](/docs/getting-started/install-dependencies.md) targets an older runtime. Its documented build lacks the KV imports used by the linked system contracts. Keep the installer's bundled contracts with that build.
+- Use the wallet's development public key and [check resources](./contracts/sysio.roa.md#check-an-existing-policy) for each test account.
+
+:::warning[REMINDER]
+Sign in the [wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) with authority over `sysio`.
+:::
 
 ```sh
 clio create account sysio testerbios "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
-Repeat for the other test accounts you need. Deploying code to test accounts does not grant system privileges or bootstrap a network.
+:::info
+Repeat for the other test accounts you need. These commands test uploading code and ABIs only. Deploying code to test accounts does not grant system privileges or bootstrap a network.
+:::
+
+:::danger[WARNING]
+Never reuse local development keys on a production account.
+:::
 
 ## Build
 

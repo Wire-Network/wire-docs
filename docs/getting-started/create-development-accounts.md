@@ -17,6 +17,10 @@ description: Learn how to create development accounts on the Wire blockchain
 - You have successfully installed Wire Sysio and Wire CDT on your computer and you have a local chain running. See [Install Dependencies & Start a local node](./install-dependencies.md) article.
 - You have also completed [Manage Local Wallet with clio](./manage-local-wallet-with-clio.md) guide.
   
+:::warning[REMINDER]
+Use the [wallet owner's shell](./manage-local-wallet-with-clio.md#prerequisites) for these commands.
+:::
+
 ## Overview
 
 This article gives a brief summary of the concept of account and provides instructions on how to create a new account.

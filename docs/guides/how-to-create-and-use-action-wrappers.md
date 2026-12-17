@@ -1,6 +1,6 @@
 ---
 id: how-to-create-and-use-action-wrappers
-description: Learn how to create and use action wrappers for type-safe cross-contract action calls in Wire smart contracts.
+description: Learn how to create and use action wrappers for type-safe inline action calls in Wire smart contracts.
 tags:
   - guide
   - actions
@@ -11,26 +11,34 @@ tags:
 
 ## Overview
 
-This guide provides instructions to create and use an action wrapper in a smart contract. Action wrappers are a convenient way to call actions on other contracts from within your smart contract, providing type safety and a cleaner interface compared to direct action calls.
+This guide provides instructions to create and use an action wrapper in a smart contract. Action wrappers are a convenient way to call actions on other contracts from within your smart contract, providing type safety and a cleaner interface compared to direct action calls. Here the contract calls itself. For a different destination, use its account and matching ABI as in the [CDT cross-contract example](https://github.com/Wire-Network/wire-cdt/blob/7bdd92a98c5325d969ff898cd2f537de247c825e/examples/send_inline/src/send_inline.cpp).
 
 ## Prerequisites
 
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-- A local account named `multiindex` for the contract in `multiexample.hpp`. [Check its policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before using the sample grant. Only the issuer can grant resources.
+- A fresh `multiindex` account on your isolated local chain. Set `PUBLIC_KEY` to a development public key from your wallet.
+
+:::warning[REMINDER]
+Use the [wallet owner's shell](../getting-started/manage-local-wallet-with-clio.md#prerequisites) for signing. Build as your ordinary user and return to the project directory after changing shells.
+:::
 
 ```sh
-clio create account sysio multiindex PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63 -p sysio@active
+clio create account sysio multiindex "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
+```
 
-sudo clio push action sysio.roa addpolicy '{"owner": "multiindex", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+[Check the policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) first. Only the issuer can add a missing grant. Adjust this generation 0 example to fit your build.
+
+```sh
+clio push action sysio.roa addpolicy '{"owner": "multiindex", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
 ## Contract Code
 
-You can find the full sample code in the [multi_index example contract](https://github.com/wire-network/wire-cdt/tree/master/examples/multi_index_example).
+This tutorial adapts the [multi_index example contract](https://github.com/Wire-Network/wire-cdt/tree/7bdd92a98c5325d969ff898cd2f537de247c825e/examples/multi_index_example) for a local chain. The scaffold below writes these two files.
 
-```cpp title="multiexample.hpp"
+```cpp title="multi_index_example.hpp"
 #pragma once
 
 #include <sysio/sysio.hpp>
@@ -63,10 +71,13 @@ public:
     [[sysio::action]] void bysec(name secid);
     [[sysio::action]] void mod(name user, uint32_t n);
     [[sysio::action]] void del(name user);
+
+    using set_action = sysio::action_wrapper<"set"_n, &multi_index_example::set>;
+    using mod_action = sysio::action_wrapper<"mod"_n, &multi_index_example::mod>;
 };
 ```
 
-```cpp title="multiexample.cpp"
+```cpp title="multi_index_example.cpp"
 #include "multi_index_example.hpp"
 
 using namespace sysio;
@@ -76,6 +87,7 @@ multi_index_example::multi_index_example(name receiver, name code, datastream<co
 
 [[sysio::action]]
 void multi_index_example::set(name user) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     if (itr == testtab.end()) {
         testtab.emplace(_self, [&](auto& u) {
@@ -107,6 +119,7 @@ void multi_index_example::bysec(name secid) {
 
 [[sysio::action]]
 void multi_index_example::mod(name user, uint32_t n) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     check(itr != testtab.end(), "user not in table");
     testtab.modify(itr, _self, [&](auto& row) {
@@ -117,6 +130,7 @@ void multi_index_example::mod(name user, uint32_t n) {
 
 [[sysio::action]]
 void multi_index_example::del(name user) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     if (itr == testtab.end()) {
         sysio::print("user does not exist in table\n");
@@ -137,6 +151,7 @@ set -euo pipefail
 echo "Creating project structure and source files…"
 
 PROJECT_DIR="action_wrappers_tutorial"
+mkdir "${PROJECT_DIR}"
 mkdir -p "${PROJECT_DIR}/include" "${PROJECT_DIR}/src" "${PROJECT_DIR}/build/multi_index_example"
 
 # Write include file
@@ -173,6 +188,9 @@ public:
     [[sysio::action]] void bysec(name secid);
     [[sysio::action]] void mod(name user, uint32_t n);
     [[sysio::action]] void del(name user);
+
+    using set_action = sysio::action_wrapper<"set"_n, &multi_index_example::set>;
+    using mod_action = sysio::action_wrapper<"mod"_n, &multi_index_example::mod>;
 };
 EOF
 
@@ -187,6 +205,7 @@ multi_index_example::multi_index_example(name receiver, name code, datastream<co
 
 [[sysio::action]]
 void multi_index_example::set(name user) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     if (itr == testtab.end()) {
         testtab.emplace(_self, [&](auto& u) {
@@ -218,6 +237,7 @@ void multi_index_example::bysec(name secid) {
 
 [[sysio::action]]
 void multi_index_example::mod(name user, uint32_t n) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     check(itr != testtab.end(), "user not in table");
     testtab.modify(itr, _self, [&](auto& row) {
@@ -228,6 +248,7 @@ void multi_index_example::mod(name user, uint32_t n) {
 
 [[sysio::action]]
 void multi_index_example::del(name user) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     if (itr == testtab.end()) {
         sysio::print("user does not exist in table\n");
@@ -240,14 +261,14 @@ SYSIO_DISPATCH(multi_index_example, (set)(print)(bysec)(mod)(del));
 EOF
 
 # 5) Create root-level build.sh
-cd action_wrappers_tutorial
+cd "${PROJECT_DIR}"
 cat > build.sh << 'EOF'
 #!/usr/bin/env bash
 set -e
 
 echo "Building multiindex…"
 
-cdt-cpp -I include -o build/multi_index_example/multi_index_example.wasm src/multi_index_example.cpp
+cdt-cpp -abigen -contract multi_index_example -I include -o build/multi_index_example/multi_index_example.wasm src/multi_index_example.cpp
 
 echo "Build complete!"
 EOF
@@ -272,21 +293,22 @@ cat > README.md << 'EOF'
 
 ## Quickstart
 
-\`\`\`bash
+~~~bash
 ./build.sh
+# Check the account and follow the wallet instructions before deploying.
 ./deploy.sh
-./test.sh
-\`\`\`
+~~~
 EOF
 
 cat > .gitignore << 'EOF'
 build/
-*.o *.d
+*.o
+*.d
 .DS_Store
 EOF
 
-echo "Setup complete! Directory structure:" 
-tree -L 2
+echo "Setup complete! Directory structure:"
+find . -maxdepth 2 -print
 
 
 echo "Project scaffold created at: ${PROJECT_DIR}/"
@@ -298,7 +320,12 @@ echo "Project scaffold created at: ${PROJECT_DIR}/"
 
 ### 1. Scaffold the Project
 
-Run the provided `setup.sh` script. This creates a clean directory structure for this tutorial, including folders for headers (`include/`), source files (`src/`), and build outputs (`build/`). Organizing your project this way makes it easier to manage, build, and deploy your smart contracts.
+Save the script as `setup.sh`. Run it in a directory without an existing `action_wrappers_tutorial` project.
+
+```bash
+bash setup.sh
+cd action_wrappers_tutorial
+```
 
 ---
 
@@ -314,16 +341,16 @@ using mod_action = sysio::action_wrapper<"mod"_n, &multi_index_example::mod>;
 
 ### 3. `./build.sh`
 
-Use `build.sh` to compile the contract with `cdt-cpp`, which will output the WASM and ABI files to `build/multi_index_example/`
+Run `./build.sh` as your ordinary user. Check the WASM and ABI files in `build/multi_index_example/` and compare the [RAM required](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) with `clio get account multiindex`.
 
 ---
 
 ### 4. `./deploy.sh`
 
-Use the `deploy.sh` to deploy your compiled contract to the blockchain using `clio set contract`.
+If your ordinary user owns the unlocked wallet, run the reviewed `./deploy.sh`. If the installer created a root wallet, run only the following Clio command in the wallet owner's shell from the project directory. Never run a project script as root.
 
 ```sh
-sudo ./deploy.sh
+clio set contract multiindex build/multi_index_example -p multiindex@active
 ```
 
 ---
@@ -336,19 +363,20 @@ Look at the contract header file above (in the `multi_index_example.hpp` snippet
 [[sysio::action]] void set(name user);
 ```
 
-To create an action wrapper for this action, you would add this line to the header file; in our case, line 36.
+The header defines this alias just after the action declarations.
 
 ```cpp
 using set_action = sysio::action_wrapper<"set"_n, &multi_index_example::set>;
 ```
 
-This would create a type-safe wrapper for the `set` action. The wrapper would know the action name (`"set"`) and the function signature (`&multi_index_example::set`).
+The wrapper uses the action name (`"set"`) and the function signature (`&multi_index_example::set`).
 
 In the contract source file (in the `multi_index_example.cpp` snippet), you can see the `set` action implementation:
 
 ```cpp
 [[sysio::action]]
 void multi_index_example::set(name user) {
+    require_auth(get_self());
     auto itr = testtab.find(user.value);
     if (itr == testtab.end()) {
         testtab.emplace(_self, [&](auto& u) {
@@ -358,6 +386,25 @@ void multi_index_example::set(name user) {
         });
     }
 }
+```
+
+Now use `mod_action` to send an inline action. Add the following declaration inside the public section of `multi_index_example.hpp`.
+
+```cpp
+[[sysio::action]] void wrapmod(name user, uint32_t n);
+```
+
+In `src/multi_index_example.cpp`, replace the final `SYSIO_DISPATCH` line with this code.
+
+```cpp
+[[sysio::action]]
+void multi_index_example::wrapmod(name user, uint32_t n) {
+    require_auth(get_self());
+    mod_action invoke(get_self(), permission_level{get_self(), "active"_n});
+    invoke.send(user, n);
+}
+
+SYSIO_DISPATCH(multi_index_example, (set)(print)(bysec)(mod)(del)(wrapmod));
 ```
 
 ---
@@ -374,10 +421,11 @@ Compile your contract by running:
 
 ### 7. Deploy the Contract
 
-Deploy the contract to the blockchain with:
+Repeat step 4 for the updated build. Verify `wrapmod` in `clio get abi multiindex`. Check `clio get account multiindex` before granting the deployed code [authority to send inline actions](./sysio-code-tutorial.md). Only add this grant if it is missing and you trust the contract to exercise `active`.
 
-```bash
-./deploy.sh
+```sh
+clio set account permission multiindex active --add-code -p multiindex@active
+clio get account multiindex
 ```
 
 ---
@@ -390,9 +438,14 @@ Push actions to the contract to verify that the action wrapper works as expected
 # Add a user
 clio push action multiindex set '["alice"]' -p multiindex@active
 
-# Modify the user using the action wrapper
-clio push action multiindex mod '["alice", 200]' -p multiindex@active
+# Call mod directly for comparison
+clio push action multiindex mod '["alice", 100]' -p multiindex@active
+
+# Send mod through the C++ wrapper
+clio push action multiindex wrapmod '["alice", 200]' -p multiindex@active
 
 # Check the result
 clio push action multiindex print '["alice"]' -p multiindex@active
 ```
+
+Look for `wrapmod` followed by `mod` in the trace. With console output enabled, `print` should show `alice` and a datum of `200`. If you added the code grant for this exercise, verify your key alone still satisfies `active` and remove it with `clio set account permission multiindex active --remove-code -p multiindex@active`.

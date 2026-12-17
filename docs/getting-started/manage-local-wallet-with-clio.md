@@ -14,7 +14,11 @@ description: Learn how to create, manage, and unlock wallets using clio
 
 ## Prerequisites
 
+- You have successfully installed Wire Sysio and Wire CDT on your computer and you have a local chain running. See [Install Dependencies & Start a local node](./install-dependencies.md) article.
+
+:::warning[REMINDER]
 Use the same Linux user that owns the wallet. For the [local installation](./install-dependencies.md) run with `sudo`, enter the root login shell with `sudo -i` before running the wallet commands below. Use `exit` to leave it when done. A different user or wallet daemon may show a different set of wallets.
+:::
 
 ## Overview
 
@@ -32,25 +36,59 @@ clio wallet list
 
 - `default *` means the installer or an earlier session already unlocked the wallet. Skip both open and unlock.
 - `default` without the star means the wallet is open. Continue to unlock.
-- If `default` is absent, verify the user and daemon. Run `clio wallet open --name default` for an existing wallet and check the list again.
+- If `default` is absent, verify the user and wallet daemon. For an existing wallet, open it and check the list again.
+
+```bash
+clio wallet open --name default
+clio wallet list
+```
+
+**Example output** for a locked wallet
+
+```console
+Wallets:
+[
+  "default"
+]
+```
 
 ## Unlock a Wallet
 
-Only for a locked wallet, enter its password at the prompt. Use the password saved by the local installer or wallet creator. Keep it out of command arguments and logs.
+Only for a locked wallet, enter its password at the prompt. The default local installer saves it in `/opt/wire-network/secrets/wallet_password.txt`. Keep this file protected and the password out of command arguments and logs.
 
 ```bash
 clio wallet unlock --name default
 clio wallet list
 ```
 
-Confirm `default *` before signing. If the wallet locks after inactivity, repeat the check.
+**Example output**
+
+```console
+Wallets:
+[
+  "default *"
+]
+```
+
+The asterisk (\*) next to the name means that the wallet is currently *unlocked*.
 
 ## Create and Import keys into your wallet
 
-To create a local development key inside the wallet and list the public keys of unlocked wallets, run
+To create a local development key inside the wallet, run
 
 ```bash
 clio wallet create_key
+```
+
+**Example output**
+
+```console
+Created new private key with a public key of: "<your public key>"
+```
+
+Check the public keys across unlocked wallets.
+
+```bash
 clio wallet keys
 ```
 
@@ -61,7 +99,15 @@ export PUBLIC_KEY='replace-with-your-development-public-key'
 clio wallet set_key_name --public-key "$PUBLIC_KEY" --new-key-name my-key
 ```
 
+**Example output** after naming the key
+
+```console
+Set name to my-key
+```
+
+:::warning[IMPORTANT]
 The variable belongs to this shell. Set it again after switching users or opening another terminal. Keep the private key inside the wallet.
+:::
 
 ## Import the Development Key
 
@@ -69,7 +115,13 @@ The variable belongs to this shell. Set it again after switching users or openin
 
 A new key does not automatically control existing accounts. On your isolated local chain, compare `clio get account sysio` with `clio wallet keys` to identify the key required to create accounts. Check the issuer's authority separately before granting resources. If the installer already provided the required keys, skip import.
 
+:::tip
+For more information about key formats (legacy vs new, K1 vs R1), see [Key Formats](/docs/api-reference/tooling/kiod/key-formats.md).
+:::
+
+:::danger[WARNING]
 Use only credentials provisioned for that local chain. A shared development key is public knowledge. Never use one to secure a testnet or production account. See [Key formats](/docs/api-reference/tooling/kiod/key-formats.md).
+:::
 
 ### Import the Key
 
@@ -80,6 +132,10 @@ clio wallet import --name default
 clio wallet keys
 ```
 
+:::info[NOTE]
+Verify that the public key matches the intended account permission before signing.
+:::
+
 ## Create a Wallet
 
 The tutorials use `default`. For an additional wallet, choose a new name and a protected, unused password file outside the project.
@@ -88,7 +144,9 @@ The tutorials use `default`. For an additional wallet, choose a new name and a p
 (umask 077 && clio wallet create --name extra-wallet --file "$HOME/extra-wallet-password.txt")
 ```
 
+:::tip
 Store the password securely. Specify `--name extra-wallet` when opening or unlocking this wallet.
+:::
 
 ## Reference
 

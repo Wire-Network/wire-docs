@@ -14,7 +14,9 @@ tags:
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing.
+:::warning[REMINDER]
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing. Return to your project directory after switching shells.
+:::
 
 ## Steps
 
@@ -87,42 +89,59 @@ export PUBLIC_KEY='replace-with-your-development-public-key'
 #### 4.2. Create the account that we will deploy the contract to
 
 ```bash
-clio create account sysio returndemo $PUBLIC_KEY -p sysio@active
+clio create account sysio returndemo "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 #### 4.3. Issue a contract policy to `returndemo` account
 
-Compare `clio wallet keys` with `clio get account nodeownera` on your local network. Confirm issuer authority and [check for an existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before creating one.
+Compare `clio wallet keys` with `clio get account nodeownera` on your local network. Confirm issuer authority and [check for an existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before creating one. Adjust the RAM weight to fit the build and issue a missing grant only.
 
 ```sh
-clio push action sysio.roa addpolicy '{"owner": "returndemo", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0010 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "returndemo", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
 #### 4.4 Deploy the compiled contract
 
+Check the free RAM with `clio get account returndemo` before deploying from the project directory.
+
 ```bash
-                 [account]     [WASM dir]  [permission level] 
-clio set contract returndemo  returndemo -p  returndemo@active
+clio set contract returndemo ./returndemo -p returndemo@active
 ```
 
 Now that our contract is deployed, we can interact with it using the `clio push action` command. Here are some examples:
 
 ```sh
-> clio push action returndemo rstring '{"str":null}'  -p returndemo@active
+clio push action returndemo rstring '{"str":""}'  -p returndemo@active
+```
 
-executed transaction: bd82b06bf56a3fb61564cb566b2412ec60ade76b4aa683980150428d94d480dd  96 bytes  314 us
+**Example Output:**
+
+```console
+executed transaction: ...
 #    returndemo <= returndemo::rstring          {"str":""}
 =>                                return value: ""
+```
 
-> clio push action returndemo rstring '{"str":"test"}'  -p returndemo@active
+```sh
+clio push action returndemo rstring '{"str":"test"}'  -p returndemo@active
+```
 
-executed transaction: 69366ff9edad9a16a1d5f9181ad3415512f7bfaca4bd15ce2be38163a6642be1  104 bytes  148 us
+**Example Output:**
+
+```console
+executed transaction: ...
 #    returndemo <= returndemo::rstring          {"str":"test"}
 =>                                return value: "test"
+```
 
-> clio push action returndemo ruint '{"i":42}'  -p returndemo@active
+```sh
+clio push action returndemo ruint '{"i":42}'  -p returndemo@active
+```
 
-executed transaction: f90221965a81c53da7d8f5b49a2be34994ed6ed463afe80f4f23f48f7ece5fb9  96 bytes  195 us
+**Example Output:**
+
+```console
+executed transaction: ...
 #    returndemo <= returndemo::ruint            {"i":42}
 =>                                return value: 42
 ```
@@ -130,24 +149,35 @@ executed transaction: f90221965a81c53da7d8f5b49a2be34994ed6ed463afe80f4f23f48f7e
 The `rtmp` action output, returning a default `tmp` object, looks like this:
 
 ```sh
-> clio push action returndemo rtmp '{}'  -p returndemo@active
+clio push action returndemo rtmp '{}'  -p returndemo@active
+```
 
-executed transaction: 42386687d94695d77d67cf901cf8d1a4f83ac9f89382f0b01f3fb51267cc21cd  96 bytes  110 us
+**Example Output:**
+
+```console
+executed transaction: ...
 #         returndemo <= returndemo::rtmp        ""
 =>                                return value: {"id":1,"list":[1,2]}
 ```
 
-If the length of the return value string is more than 100 chars, the string will be truncated to the first 100 chars and three dots `...` will be added at the end. It's similar to what `clio` does to action parameters output.
+Clio truncates the displayed representation to the first 100 bytes and appends `...` if the result is longer.
 
 ```sh
-> clio push action returndemo rstring '{"str":"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"}'  -p returndemo@active
-executed transaction: 985b4f7acefafd018659a544b3a5c3288d8ac76e53a5747e928a85d49256d4a2  248 bytes  243 us
+clio push action returndemo rstring '{"str":"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"}'  -p returndemo@active
+```
+
+**Example Output:**
+
+```console
+executed transaction: ...
 #    returndemo <= returndemo::rstring          {"str":"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...
 =>                                return value: "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq...
 ```
 
-When the ABI doesn't include the return type definition for an action, the return value will be displayed in hexadecimal format, like this:
+If only `return_value_hex_data` is present in the trace, Clio displays the return value in hexadecimal.
 
-```sh
-=>                          return value (hex): 1400000001000770656e64696e6700000000
+For example, the little-endian bytes of the `uint16_t` value 42 are shown as follows.
+
+```console
+=>                          return value (hex): 2a00
 ```

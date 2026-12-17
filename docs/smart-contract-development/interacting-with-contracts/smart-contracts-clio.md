@@ -22,13 +22,15 @@ In the article you’ll learn how to execute actions on a contract with the `cli
 - [Company contract tutorial](../company-contract.md)
 - Two new accounts `jack` and `nick`
 
+:::warning[REMINDER]
 Use [the local wallet owner's shell](../../getting-started/manage-local-wallet-with-clio.md#prerequisites) and confirm the chain with `clio get info` before signing.
+:::
 
 Use the [public key from your local wallet](../../getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet). Set `PUBLIC_KEY` again if you changed shells and check that the [wallet is unlocked](../../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet).
 
 ```sh
-clio create account sysio jack $PUBLIC_KEY -p sysio@active 
-clio create account sysio nick $PUBLIC_KEY -p sysio@active
+clio create account sysio jack "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
+clio create account sysio nick "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 ## Steps
@@ -36,7 +38,7 @@ clio create account sysio nick $PUBLIC_KEY -p sysio@active
 ### Step 1: Insert a record
 
 [Check the local policies](../../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy)
-before granting resources to `jack` or `nick`. Issue only missing grants. The
+before granting resources to `jack` or `nick`. Signer grants are optional when the network bills `company` for these calls. Issue only missing grants if needed. The
 contract pays for row storage, so these calls need the employee's active
 authority without an additional `-P` payer.
 
@@ -126,6 +128,8 @@ executed transaction: 6191f41a4363ef21a15a705d8d3ab0e4dfb5fb0b7640cccfb930b9a3ca
 >> Employee added: nick
 warning: transaction executed locally, but may not be confirmed by the network yet         ] 
 ```
+
+Run `clio get table --help` first. If it requires positional scope, use `clio get table company company employees --show-payer` instead of the command below.
 
 Verify both rows in the [table](../../api-reference/tooling/clio/command-reference/get/table.md).
 Check that the RAM payer is `company` for rows created by this contract.

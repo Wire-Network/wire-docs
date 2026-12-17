@@ -22,7 +22,9 @@ This page will guide you to creating and developing a simple contract using Wire
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](./smart-contract-basics.md).
 
+:::warning[REMINDER]
 Run build commands as your ordinary user. For local wallet operations only, use [the wallet owner's shell](../getting-started/manage-local-wallet-with-clio.md#prerequisites). Confirm `clio get info` matches your isolated chain before signing.
+:::
 
 ## Step-by-Step Guide to Creating a *Company Contract* Smart Contract
 
@@ -247,10 +249,17 @@ export PUBLIC_KEY='replace-with-your-development-public-key'
 #### 4.2. Create the account that we will deploy the contract to
 
 ```bash
-clio create account sysio company $PUBLIC_KEY -p sysio@active
+clio create account sysio company "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 #### 4.3. Issue a contract policy to `company` account
+
+Check the wallet's public keys against the issuer's authority.
+
+```sh
+clio wallet keys
+clio get account nodeownera
+```
 
 These examples assume a local development chain where your wallet can authorize
 `nodeownera@active` in generation 0. [Check the issuer's policies](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy)
@@ -258,10 +267,12 @@ first. Run `addpolicy` only for a missing row. For an existing row, skip the gra
 use `expandpolicy` for the extra capacity needed. Check the account's available RAM for code, ABI and employee rows. The following allocation is illustrative. The required amount depends on the compiled files and the chain's RAM conversion rate.
 
 ```sh
-clio push action sysio.roa addpolicy '{"owner": "company", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.5000 SYS", "time_block": 1, "network_gen": 0}' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "company", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0}' -p nodeownera@active
 ```
 
 #### 4.4. Deploy the compiled contract
+
+Return to the project directory in the wallet owner's shell. Confirm sufficient free RAM with `clio get account company`.
 
 ```bash
 clio set contract company ./company -p company@active

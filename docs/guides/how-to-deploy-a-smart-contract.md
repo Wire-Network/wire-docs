@@ -21,7 +21,9 @@ This guide provides instructions to deploy a smart contract.
 | The `clio` tool is bundled with the Wire software. [Installing Wire Core](/docs/getting-started/install-dependencies.md) will also install the clio tool.
 :::
 
-* Run `clio wallet list`. If the wallet is locked, [unlock it at the prompt](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet). Verify the deployment account's authority and [resource allocation](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy).
+:::warning[REMINDER]
+Run `clio wallet list`. If the wallet is locked, [unlock it at the prompt](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet). Verify the deployment account's authority and [resource allocation](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy).
+:::
 
 ## Steps
 
