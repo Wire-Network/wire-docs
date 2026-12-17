@@ -10,50 +10,35 @@ tags:
 ## Command
 
 ```sh
-clio get table <account> <scope> <table> [OPTIONS]
+clio get table <account> <table> [--scope <scope>] [OPTIONS]
 ```
 
-## Description
+The contract account owns the table. Supply the scope for scoped tables.
+Check `clio get table --help` first. Older releases take the scope as a positional
+argument between the account and table, for example `clio get table company company employees`.
 
-Retrieves the contents of a database table.
+## Options
 
-## Synopsis
-
-```sh
-clio get table
-  <account>                        # REQUIRED: The account who owns the table where the smart contract was deployed
-  <scope>                          # REQUIRED: The scope within the contract in which the table is found
-  <table>                          # REQUIRED: The name of the table as specified by the contract abi
-  [[-l | --limit] <rows>]          # The maximum number of rows to return
-  [[-k | --key] <key_name>]        # (Deprecated) The name of the key to index by as defined by the abi, defaults to primary key
-  [[-L | --lower] <value>]         # JSON representation of lower bound value of key, defaults to first
-  [[-U | --upper] <value>]         # JSON representation of upper bound value value of key, defaults to last
-  [--index <number>]               # Index number, `1`: primary (first), `2`: secondary index (in order defined by multi_index), `3`: third index, etc. Number or name of index can be specified, e.g. `secondary` or `2`
-  [--key-type <type>]              # The key type of `--index`; primary only supports `i64`. All others support `i64`, `i128`, `i256`, `float64`, `float128`, `ripemd160`, `sha256`. Special type `name` indicates an account name
-  [--encode-type <type>]           # The encoding type of `--key_type`; `dec` for decimal encoding of (`i[64|128|256]`, `float[64|128]`); `hex` for hexadecimal encoding of (`i256`, `ripemd160`, `sha256`)
-  [[-b | --binary] <bytes>]        # Return the value as BINARY rather than using abi to interpret as JSON
-  [-r | --reverse]                 # Iterate in reverse order
-  [--show-payer]                   # Show RAM payer
-  [-h | --help]                    # Print this help message and exit
-```
+| Option | Purpose |
+| --- | --- |
+| `-S, --scope` | Scope of the rows to read |
+| `-f, --find` | Exact JSON key lookup. Cannot be combined with bounds. |
+| `--index` | Secondary index name or position |
+| `-l, --limit` | Maximum rows in one response |
+| `-L, --lower` | Inclusive lower bound |
+| `-U, --upper` | Exclusive upper bound |
+| `--time-limit` | Query time limit in milliseconds |
+| `-b, --binary` | Hex output instead of decoded JSON |
+| `-r, --reverse` | Reverse iteration |
+| `--show-payer` | Include RAM payer information |
 
 ## Examples
 
-### Get the data from the `accounts` table
+Read the first page of employee records and inspect who pays for storage.
 
 ```sh
-clio get table sysio.token sysio accounts
+clio get table company employees --scope company --show-payer
 ```
 
-**Output:**
-
-```json
-{
-  "rows": [{
-      "balance": "75496.0000 SYS"
-    }
-  ],
-  "more": false,
-  "next_key": ""
-}
-```
+If `more` is true, use the returned `next_key` unchanged with `--lower` for the next forward page
+or `--upper` for reverse iteration. A missing or repeated cursor leaves the result incomplete.

@@ -20,9 +20,7 @@ In order to accomplish this, we use the `return` statement and pass the desired 
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
-:::
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing.
 
 ## Steps
 
@@ -97,21 +95,24 @@ action_response namecheck::checkwithrv( name nm ) {
 #### Create an account
 
 ```sh
-clio create account sysio namecheck PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63 -p sysio@active
+clio create account sysio namecheck "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
 #### Issue a policy
 
+[Check the policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) first. Adjust the sample RAM weight to fit the contract.
+
 ```sh
-clio push action sysio.roa addpolicy '{"owner": namecheck, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0050 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "namecheck", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0050 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
 #### Build & Deploy
 
 ```sh
-cdt-cpp --abigen -contract=namecheck -I=./include -o=./namecheck/namecheck.wasm src/namecheck.cpp
+mkdir -p namecheck
+cdt-cpp -abigen -contract namecheck -I ./include -o ./namecheck/namecheck.wasm src/namecheck.cpp
 
-clio set contract namecheck ./namecheck -p namecheck@active -x 3600 
+clio set contract namecheck ./namecheck -p namecheck@active
 ```
 
 ### Invoke the actions

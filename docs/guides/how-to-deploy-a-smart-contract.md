@@ -21,15 +21,7 @@ This guide provides instructions to deploy a smart contract.
 | The `clio` tool is bundled with the Wire software. [Installing Wire Core](/docs/getting-started/install-dependencies.md) will also install the clio tool.
 :::
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
-:::
-
-* Make sure your wallet is unlocked.
-
-```sh
-clio wallet unlock --name=default --password "$(cat path/to/password-file)"
-```
+* Run `clio wallet list`. If the wallet is locked, [unlock it at the prompt](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet). Verify the deployment account's authority and [resource allocation](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy).
 
 ## Steps
 

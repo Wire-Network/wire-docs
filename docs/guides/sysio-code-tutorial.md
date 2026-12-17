@@ -29,9 +29,7 @@ The `sysio.code` permission is a special authority flag that enables a smart con
 * You have created an account (e.g., `alice`) and imported its private key. For more information, see [how to create an account](/docs/guides/how-to-create-an-account.md).
 * You are familiar with the basic `clio set account` commands. For reference, see [set account](/docs/api-reference/tooling/clio/command-reference/set/set-account.md).
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
-:::
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing.
 
 ## Step 1: Check the Current Permission
 
@@ -140,27 +138,28 @@ public:
 Compile the contract using the Wire CDT. Run:
 
 ```sh
-cdt-cpp -abigen  -contract inlinecontract -o inlinecontract/inlinecontract.wasm inlinecontract.cpp -I include
+mkdir -p inlinecontract
+cdt-cpp -abigen -contract inlinecontract -o inlinecontract/inlinecontract.wasm inlinecontract.cpp -I include
 ```
 
 ### Create a Contract Account and Deploy the Contract
 
-Create an account called  `inlinectr`:
+Create `inlinectr` with your local development public key.
 
 ```sh
-clio create account sysio inlinectr SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV -p sysio@active
+clio create account sysio inlinectr "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
 ```
 
-Then, deploy your contract by setting the contract code on your account:
+[Check the existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) and grant resources before deploying. Adjust the sample RAM weight to fit the compiled contract.
 
 ```sh
-clio set contract inlinectr inline-contract -p inlinectr
+clio push action sysio.roa addpolicy '{"owner": "inlinectr", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0100 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
-Give `inlinectr` a policy:
+Deploy the files from the build directory.
 
 ```sh
-clio push action sysio.roa addpolicy '{"owner": inlinectr, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0100 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio set contract inlinectr ./inlinecontract -p inlinectr@active
 ```
 
 ## Step 5: Add sysio.code Permission to Contract Account

@@ -14,9 +14,7 @@ tags:
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user.
-:::
+Run builds as an ordinary user. Use [the wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) for local signing.
 
 ## Steps
 
@@ -79,10 +77,10 @@ In Wire ecosystem, deploying a smart contract requires an account; an account ca
 
 #### 4.1 Retrieve public key
 
-Before proceeding, make sure you have the public key available from the key pair that was created when setting up your wallet (key pair is also listed [here](/docs/getting-started/manage-local-wallet-with-clio.md#development-key)). If you haven't yet created a wallet or a key pair, you can do so by following the instructions [here](/docs/getting-started/manage-local-wallet-with-clio.md).
+Use the [public key from your local wallet](../getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet). Set `PUBLIC_KEY` again if you changed shells and check that the [wallet is unlocked](../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet).
 
 ```bash
-export PUBLIC_KEY=<public-key-value>
+export PUBLIC_KEY='replace-with-your-development-public-key'
 ```
 
 #### 4.2. Create the account that we will deploy the contract to
@@ -93,16 +91,10 @@ clio create account sysio returndemo $PUBLIC_KEY -p sysio@active
 
 #### 4.3. Issue a contract policy to `returndemo` account
 
-`nodeownera`'s credentials(those should be already imported in your wallet from [wire-cli](/docs/getting-started/install-dependencies.md) installation):
-
-```bash
-clio wallet keys_by_name --password "$(cat /opt/wire-network/secrets/wallet_password.txt)" | jq '.[] | select(.[0] == "nodeownera")'
-```
-
-Issue the policy:
+Compare `clio wallet keys` with `clio get account nodeownera` on your local network. Confirm issuer authority and [check for an existing policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before creating one.
 
 ```sh
-clio push action sysio.roa addpolicy '{"owner": returndemo, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0010 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "returndemo", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0010 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
 #### 4.4 Deploy the compiled contract

@@ -10,35 +10,21 @@ tags:
 ## Prerequisites
 
 - You have successfully installed Wire Sysio and Wire CDT on your computer and you have a local chain running. See [Install Dependencies & Start a local node](/docs/getting-started/install-dependencies.md) article.
-- For example, to create the `testerbios` account before deploying, run:
+- Use the [wallet owner's shell](/docs/getting-started/manage-local-wallet-with-clio.md#prerequisites) and a development public key you control. Check that the wallet can authorize `sysio`. Create the test accounts and [check their resources](./contracts/sysio.roa.md#check-an-existing-policy) before deployment.
 
-  ```sh
-  sudo clio create account sysio testerbios SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV -p sysio@active
-  ```
+```sh
+clio create account sysio testerbios "${PUBLIC_KEY:?Set your development public key}" -p sysio@active
+```
 
-:::danger[WARNING]
-
-For purposes of this tutorial, we will be using the development key pair. This is not recommended for production use, **especially when creating the system accounts**.
-**Never use the development key for a production account!** Doing so will most certainly result in the loss of access to your account.
-:::
-
-See [Manage Local Wallet with clio](/docs/getting-started/manage-local-wallet-with-clio.md#import-the-development-key) to get the private key and import it into your wallet.
-
-:::info
-The steps below assume you have access to a **local chain** and you have authority over `sysio` key pair.
-:::
-
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
-:::
+Repeat for the other test accounts you need. Deploying code to test accounts does not grant system privileges or bootstrap a network.
 
 ## Build
 
-Please refer to the build instructions outline [here](https://github.com/Wire-Network/wire-system-contracts?tab=readme-ov-file#building).
+Follow the [Sysio contract build instructions](https://github.com/Wire-Network/wire-sysio/blob/0de3803833b7776a6991475a625ce209a729bd4e/contracts/README.md#building) for the selected revision as an ordinary user.
 
 ### Post-build check
 
-- The contracts (both `.wasm` and `.abi` files) are built into their corresponding *build/contracts/\<contract name\>* folder.
+Locate the matching `.wasm` and `.abi` in each contract's build directory. Substitute those directories in the commands below.
 
 ## Deployment
 

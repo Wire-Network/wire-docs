@@ -22,7 +22,7 @@ Complete the following steps to iterate, retrieve and print data from the `testt
 
 ### 1. Define the bysec(...) Action
 
-Add an action to the definition of the multi-index table which takes as parameter an account name. This action will retrieve the user object stored in the multi-index based on the passed in account name parameter. The action will use the secondary index.
+The `bysec` example traverses the full secondary index. It keeps the `secid` argument for compatibility with the example contract and does not filter on it.
 
 ```cpp title="contract.hpp"
 [[sysio::action]] void bysec(name secid);
@@ -37,7 +37,7 @@ using bysec_action = action_wrapper<"bysec"_n, &multi_index_example::bysec>;
 
 ### 2. Implement the `bysec(...)` Action
 
-Search for the `user` name in the multi-index table using the secondary index. If found, print out the value of field `datum`. Otherwise, raise an error with a custom message. In the contract definition add the following implementation for `bysec` action:
+Read each row in secondary index order. The KV iterator requires prefix increment (`++itr`). An empty table produces no rows.
 
 ```cpp title="contract.cpp"
 // iterates the multi-index table rows using the secondary index and prints the row's values
@@ -45,7 +45,7 @@ Search for the `user` name in the multi-index table using the secondary index. I
     // access the secondary index
     auto idx = testtab.get_index<"secid"_n>();
     // iterate through secondary index
-    for (auto itr = idx.begin(); itr != idx.end(); itr++) {
+    for (auto itr = idx.begin(); itr != idx.end(); ++itr) {
         // print each row's values
         sysio::print_f("Test Table : {%, %, %}\n", itr->test_primary, itr->secondary, itr->datum);
     }
@@ -138,7 +138,7 @@ public:
     auto idx = testtab.get_index<"secid"_n>();
 
     // iterate through secondary index
-    for (auto itr = idx.begin(); itr != idx.end(); itr++) {
+    for (auto itr = idx.begin(); itr != idx.end(); ++itr) {
         // print each row's values
         sysio::print_f("Test Table : {%, %, %}\n", itr->test_primary, itr->secondary, itr->datum);
     }

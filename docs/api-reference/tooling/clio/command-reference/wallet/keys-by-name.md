@@ -15,7 +15,7 @@ clio wallet keys_by_name [OPTIONS]
 
 ## Description
 
-List public keys from all unlocked wallets, organized by their assigned key names.
+Return named entries from the selected unlocked wallet. Each entry can include its **private key**. The [wallet response type](https://github.com/Wire-Network/wire-sysio/blob/0de3803833b7776a6991475a625ce209a729bd4e/plugins/wallet_plugin/include/sysio/wallet_plugin/wallet_api.hpp) includes the name, public key and private key even though some CLI help describes public keys only.
 
 ## Synopsis
 
@@ -27,46 +27,9 @@ clio wallet keys_by_name
   [--password <password>]             # The password returned by wallet create
 ```
 
-## Examples
+## Check public keys safely
 
-The following examples demonstrate how to use the `clio wallet keys_by_name` command:
-
-### List all keys by name from unlocked wallets
-
-```sh
-clio wallet keys_by_name
-```
-
-**Output:**
-
-```console
-[
-  {
-    "name": "alice_key",
-    "public_key": "SYS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV"
-  },
-  {
-    "name": "bob_key",
-    "public_key": "SYS5jnmSKrzdBHE9n8hw58y7yxFWBC8SNiG7m8S1crJH3KvAnf9o6"
-  }
-]
-```
-
-### List keys by name from a specific wallet
-
-```sh
-clio wallet keys_by_name --name my_wallet
-```
-
-**Where:**
-
-- `--name my_wallet` - Specifies the wallet to list keys from
-
-### List keys by name with password authentication
-
-```sh
-clio wallet keys_by_name --name my_wallet --password PW5HuN7hkCBdMNQAa8z3NuThp3LSDtjv77odQYs5t2wgghJq4MUxo
-```
+To check signing authority, use [`clio wallet keys`](keys.md) and compare the public keys with the account's permissions. Avoid `keys_by_name` in diagnostics, scripts and shared terminals. Filtering the output still exposes the private keys to the pipeline. If you must access named entries privately, omit `--password` and use the interactive prompt.
 
 ## Requirements
 

@@ -15,7 +15,7 @@ clio wallet private_keys [OPTIONS]
 
 ## Description
 
-List of private keys from an unlocked wallet in wif or PVT_R1 format.
+Returns key pairs from the selected unlocked wallet, including **private keys**.
 
 ## Synopsis
 
@@ -27,18 +27,6 @@ clio wallet private_keys
   [--password <password>]           # The password returned by wallet create
 ```
 
-## Examples
+## Check public keys safely
 
-The following examples demonstrate how to use the `clio wallet private_keys` command:
-
-### List private keys from default wallet
-
-```sh
-clio wallet private_keys --password PW5Ji6JUrLjhKAVn68nmacLxwhvtqUAV18J7iycZppsPKeoGGgBEw
-```
-
-### List private keys from specific wallet
-
-```sh
-clio wallet private_keys -n mywallet --password PW5Ji6JUrLjhKAVn68nmacLxwhvtqUAV18J7iycZppsPKeoGGgBEw
-```
+Use [`clio wallet keys`](keys.md) to check which public keys are available for signing. Neither account creation nor an authority check needs private key output. Keep `private_keys` out of logs, support requests and shared terminals. If you need private access, omit `--password` and use the interactive prompt.

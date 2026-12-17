@@ -18,12 +18,12 @@ This guide provides instructions to create and use an action wrapper in a smart 
 - Before proceeding forward, ensure that **you have completed Getting Started section** and that you have followed [Getting Started Documentation Diagram](/docs/getting-started/getting-started-intro.md).
 - This page assumes you are familiar with [Smart Contract Basics](/docs/smart-contract-development/smart-contract-basics).
 
-- A smart contract named `multiexample`, defined in file `multiexample.hpp` with a resource policy.
+- A local account named `multiindex` for the contract in `multiexample.hpp`. [Check its policy](../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy) before using the sample grant. Only the issuer can grant resources.
 
 ```sh
 clio create account sysio multiindex PUB_K1_6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5BoDq63 -p sysio@active
 
-sudo clio push action sysio.roa addpolicy '{"owner": multiindex, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+sudo clio push action sysio.roa addpolicy '{"owner": "multiindex", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "1.0000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
 ```
 
 ## Contract Code

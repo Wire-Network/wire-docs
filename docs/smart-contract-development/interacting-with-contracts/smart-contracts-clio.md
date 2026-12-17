@@ -22,13 +22,9 @@ In the article you’ll learn how to execute actions on a contract with the `cli
 - [Company contract tutorial](../company-contract.md)
 - Two new accounts `jack` and `nick`
 
-:::warning[REMINDER]
-The install process has already set up the wallet for the *root* user. To interact with clio, ensure **you are on the root user**. Run `sudo su -` to switch to the root user before proceeding with the tutorial.
-:::
+Use [the local wallet owner's shell](../../getting-started/manage-local-wallet-with-clio.md#prerequisites) and confirm the chain with `clio get info` before signing.
 
-Before proceeding, make sure you have the public key available from the key pair that was created when setting up your wallet([Manage Local Wallet with clio](/docs/getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet))
-
-You could also use the *development key* pair listed [here](/docs/getting-started/manage-local-wallet-with-clio.md#import-the-development-key).
+Use the [public key from your local wallet](../../getting-started/manage-local-wallet-with-clio.md#create-and-import-keys-into-your-wallet). Set `PUBLIC_KEY` again if you changed shells and check that the [wallet is unlocked](../../getting-started/manage-local-wallet-with-clio.md#unlock-a-wallet).
 
 ```sh
 clio create account sysio jack $PUBLIC_KEY -p sysio@active 
@@ -39,7 +35,10 @@ clio create account sysio nick $PUBLIC_KEY -p sysio@active
 
 ### Step 1: Insert a record
 
-First, give `jack` a policy
+[Check the local policies](../../api-reference/system-contracts/contracts/sysio.roa.md#check-an-existing-policy)
+before granting resources to `jack` or `nick`. Issue only missing grants. The
+contract pays for row storage, so these calls need the employee's active
+authority without an additional `-P` payer.
 
 ```bash
 clio push action sysio.roa addpolicy '{"owner": "jack", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.0010 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
@@ -48,7 +47,7 @@ clio push action sysio.roa addpolicy '{"owner": "jack", "issuer": "nodeownera", 
 Now, let’s have `jack` insert or update his own record.
 
 ```bash
-clio push action company upsertemp '["jack", "Jack Sparrow", "jack@example.com", "active"]' -p jack@active -P jack
+clio push action company upsertemp '["jack", "Jack Sparrow", "jack@example.com", "active"]' -p jack@active
 ```
 
 ```sh
@@ -61,12 +60,12 @@ You could use block explorer to inspect the table and the transactions.
 
 ![be-table-check](/img/be-table-check.png)
 
-### Step 2: Perfom an update
+### Step 2: Perform an update
 
 Next, we update Jack’s record,
 
 ```bash
-clio push action company upsertemp '["jack", "Jack Nicholson", "jack@example.com", "active"]' -p jack@active -P jack
+clio push action company upsertemp '["jack", "Jack Nicholson", "jack@example.com", "active"]' -p jack@active
 ```
 
 ```sh
@@ -79,22 +78,22 @@ warning: transaction executed locally, but may not be confirmed by the network y
 Post-Action Check:
 
 - Inspect Logs to ensure the update was executed.
-- Inspect Table to see `jack`'s` updated record.
+- Inspect Table to see Jack's updated record.
 
 ### Step 3: Retrieve all users
 
 ```bash
-clio push action company getallemp '{}' -p jack@active
+clio push action company getallemp '[]' -p jack@active
 ```
 
-Ouput:
+The action has no arguments. Its output may be truncated.
 
 ![retrieve-records](/img/get-all.png)
 
 ### Step 4: Attempt unauthorized transaction
 
 ```bash
-clio push action company upsertemp '["nick", "Nick Fury", "nick@example.com", "active"]' -p jack@active -P jack
+clio push action company upsertemp '["nick", "Nick Fury", "nick@example.com", "active"]' -p jack@active
 ```
 
 This should fail since Jack should not be able to add records for other users because the contract enforces proper authorization via `require_auth()`.
@@ -109,16 +108,16 @@ company <= company::upsertemp pending console output:
     nodeop  apply_context.cpp:118 exec_one
 ```
 
-To insert Nick's record execute , first give `nick` a policy:
+To let Nick insert his own record, first give `nick` a policy if needed.
 
 ```bash
-clio push action sysio.roa addpolicy '{"owner": nick, "issuer": nodeownera, "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.1000 SYS", "time_block": 1, "network_gen": 0 }' -p nodeownera@active
+clio push action sysio.roa addpolicy '{"owner": "nick", "issuer": "nodeownera", "net_weight": "0.0100 SYS", "cpu_weight": "0.0100 SYS", "ram_weight": "0.1000 SYS", "time_block": 1, "network_gen": 0}' -p nodeownera@active
 ```
 
 Then execute the following command to insert Nick's record:
 
 ```bash
-clio push action company upsertemp '["nick", "Nick Fury", "nick@example.com", "active"]' -p nick@active -P nick
+clio push action company upsertemp '["nick", "Nick Fury", "nick@example.com", "active"]' -p nick@active
 ```
 
 ```sh
@@ -126,4 +125,11 @@ executed transaction: 6191f41a4363ef21a15a705d8d3ab0e4dfb5fb0b7640cccfb930b9a3ca
 #       company <= company::upsertemp           {"user":"nick","name":"Nick Fury","email":"nick@example.com","status":"active"}
 >> Employee added: nick
 warning: transaction executed locally, but may not be confirmed by the network yet         ] 
+```
+
+Verify both rows in the [table](../../api-reference/tooling/clio/command-reference/get/table.md).
+Check that the RAM payer is `company` for rows created by this contract.
+
+```sh
+clio get table company employees --scope company --show-payer
 ```
